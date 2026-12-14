@@ -1,25 +1,21 @@
 # Developer documentation
 
-Start with the [root README](../README.md) for dependencies, builds, running the
-sample server, licensing, and the tested platform matrix.
+Read the [root README](../README.md) for build/run instructions and licensing.
 
-| Guide | Use it for |
+| Guide | Scope |
 | --- | --- |
-| [Protocol handlers](PROTOCOL_HANDLERS.md) | Custom XML elements, typed message/presence stanzas, request/reply IQ protocols, and glooxd plugins |
-| [XML framing](XML_FRAMING.md) | Application-side ConnectionDataHandler framing, length headers, partial reads, sends, EOF, and TLS placement |
-| [Executable examples](examples/) | Complete C++17 implementations and independent checks for the tutorial code |
+| [Protocol handlers](PROTOCOL_HANDLERS.md) | Client tag, typed stanza, message/presence, IQ and extension basics |
+| [Custom protocols in glooxd](GLOOXD_PROTOCOLS.md) | Server plugins, custom payloads, observer/consumer behavior, reusable stanza extensions |
+| [Client identity and internal components](GLOOXD_ROUTING.md) | from/to, bound JIDs, component identity and conference.warface routing |
 
-These guides describe the APIs in this checkout. Client-side `gloox` handlers
-and server-side `glooxd` routing/plugin interfaces have different ownership
-rules. Read those sections before connecting a callback to a live transport.
+Complete application-side C++17 examples are under `examples/`. No library
+implementation changes are needed. `ConferenceComponent` is an internal
+MUC-style routing skeleton, not a complete MUC server.
 
-## Checking the examples
+## Build and check the examples
 
-The documentation examples are a **separate CMake project**. They do not add
-code to either production library or change the main project's test list.
+These are separate executable checks, never production-library sources.
 Run from the repository root.
-
-Windows:
 
 ```powershell
 cmake -S docs/examples -B out/build/docs-windows -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows
@@ -27,21 +23,15 @@ cmake --build out/build/docs-windows --config Debug --parallel 4
 ctest --test-dir out/build/docs-windows -C Debug --output-on-failure
 ```
 
-Linux:
-
 ```sh
 cmake -S docs/examples -B out/build/docs-linux -DCMAKE_BUILD_TYPE=Debug
 cmake --build out/build/docs-linux --parallel 4
 ctest --test-dir out/build/docs-linux --output-on-failure
 ```
 
-Compression is disabled by default. These examples do not require it. Enable
-compression explicitly with `-DCAMAYA_ENABLE_ZLIB=ON` when your application
-and its peer actually negotiate it.
-
-The check program creates a disconnected client, attaches/detaches handlers,
-round-trips the custom extension, verifies the server-plugin XPath selects the
-outer IQ, and checks fragmented/coalesced frame delivery. It does not log into
-an XMPP server or certify full protocol interoperability.
-
-The framing adapter is application-side example code: it uses the existing library interfaces and does not modify gloox/glooxd.
+The checks use disconnected clients and an in-memory router. They cover
+extension round trips, handler attachment/cleanup, typed message/presence state,
+server observer continuation, Stats IQ handling, and room/nickname versus bare
+room routing on `conference.warface`. They do not connect a real MUC client,
+implement room membership/authorization, or certify protocol interoperability.
+Compression remains optional and disabled by default.

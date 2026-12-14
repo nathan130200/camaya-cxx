@@ -47,7 +47,7 @@ ctest --preset linux
 
 For Ubuntu/Debian, the corresponding build packages are `build-essential`,
 `cmake`, `libssl-dev`, and `zlib1g-dev`. The Linux CI job also enables
-AddressSanitizer and leak detection. See `CAMAYA_REPORT.md` for which checks
+AddressSanitizer and leak detection. See `AGENTS.md` for which checks
 actually ran locally; a CI workflow file is not a passed CI run.
 
 ## Running the example server
@@ -156,7 +156,7 @@ local success does not imply a hosted CI run occurred.
 
 The separate suites in `tests/` exercise ownership/callbacks, stream lifecycle
 including pending TLS teardown, and fragmented compression. See
-`CAMAYA_REPORT.md` for the detailed findings, evidence, and remaining limits.
+`ANALYSIS.md` for the C++ fixes and `AGENTS.md` for validation and remaining limits.
 
 ## Installing and using the libraries
 
@@ -201,12 +201,13 @@ The existing source layout is retained to keep includes and downstream builds
 recognizable. Changed C++ files use the checked-in `.clang-format` style.
 
 
-## Developer tutorials
+## Developer tutorials and agent handoff
 
-See [docs/README.md](docs/README.md) for the documentation index and the commands
-to compile/check the standalone tutorial examples.
+See [docs/README.md](docs/README.md) for application-side examples and their
+standalone checks. No gloox/glooxd changes are required for the examples.
 
-- [Protocol handlers](docs/PROTOCOL_HANDLERS.md): raw tags, typed stanzas, custom
-  extensions, incoming and outgoing IQs, ownership, and glooxd plugins.
-- [Optional XML framing](docs/XML_FRAMING.md): length headers, incremental
-  decoding, transport integration, and TLS/compression ordering.
+- [Protocol handlers](docs/PROTOCOL_HANDLERS.md): client callbacks, extensions, IQ requests/replies.
+- [Custom glooxd protocols](docs/GLOOXD_PROTOCOLS.md): server payloads, message/presence observers, and IQ services.
+- [Identity and components](docs/GLOOXD_ROUTING.md): from/to, bound clients, and conference.warface routing.
+- [ANALYSIS.md](ANALYSIS.md): patched C++ code and fixes only.
+- [AGENTS.md](AGENTS.md): build/test workflow, architectural pitfalls, validation record, and handoff for agents.

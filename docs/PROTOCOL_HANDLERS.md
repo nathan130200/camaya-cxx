@@ -1,5 +1,10 @@
 # Implementing custom protocol handlers
 
+For server-specific implementation, continue with
+[Custom protocols in glooxd](GLOOXD_PROTOCOLS.md) and
+[identity/internal component routing](GLOOXD_ROUTING.md). Those guides explain
+why client extension/handler registration is not the server SM plugin pipeline.
+
 The complete implementation used below is
 [`examples/protocol_handlers.h`](examples/protocol_handlers.h). The
 [documentation example project](README.md#checking-the-examples) compiles it
