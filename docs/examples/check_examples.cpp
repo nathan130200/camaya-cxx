@@ -1,5 +1,6 @@
 #include "protocol_handlers.h"
 #include "xml_frames.h"
+#include "application_framing_checks.h"
 #include <gloox/client.h>
 #include <glooxd/sm.h>
 #include <glooxd/router.h>
@@ -15,6 +16,7 @@ void require(bool value)
 
 int main()
 {
+  tutorial::checkApplicationFraming();
   const tutorial::Stats original(std::uint32_t{42});
   std::unique_ptr<gloox::Tag> tag(original.tag());
   const tutorial::Stats parsed(tag.get());

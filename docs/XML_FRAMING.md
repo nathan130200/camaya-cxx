@@ -1,14 +1,30 @@
-# Optional length-prefixed XML framing
+# Framing in an application's ConnectionDataHandler
 
-Standard XMPP over TCP is an XML stream. It does **not** place a binary packet
-header before each stanza. The XML parser already handles TCP fragmentation.
-Only introduce the format below for a private transport whose two endpoints
-explicitly agree to it. An ordinary XMPP client/server will reject the header.
+This guide implements framing **in application code using the existing
+`gloox::ConnectionDataHandler` interface**. No gloox/glooxd modifications are
+required. Incoming `data` is a stream of bytes, not a promise of one XML stanza
+per callback. Keep a per-connection receive state, strip the peer's length
+header, and deliver the XML bytes to your application/parser.
 
-The complete encoder and incremental decoder are in
-[`examples/xml_frames.h`](examples/xml_frames.h). They use C++17 standard types
-and have no Windows/POSIX socket dependencies. The standalone example project
-checks byte-at-a-time delivery, multiple frames in one read, and incomplete EOF.
+The complete application-side adapter is
+[`examples/application_framing.h`](examples/application_framing.h).
+It implements all three callbacks: `handleReceivedData`, `handleConnect`, and
+`handleDisconnect`. The byte codec in
+[`examples/xml_frames.h`](examples/xml_frames.h) is an implementation detail
+used by that adapter, not a replacement transport or a built-in gloox feature.
+
+```text
+receive: ConnectionBase -> ApplicationFraming::handleReceivedData(bytes)
+                       -> buffer/check/remove header -> application handler(XML)
+send:    application -> ApplicationFraming::sendXml(XML)
+                    -> add header -> ConnectionBase::send(bytes)
+```
+
+`ConnectionDataHandler` does not prescribe header fields or byte order. Use the
+format required by your peer. The eight-byte two-length layout below is only a
+worked example for the original packet-size + XML-size requirement. Ordinary
+XMPP uses streaming XML without that binary prefix; if your peer sends plain
+XMPP, feed the raw callback bytes to a persistent parser instead.
 
 ## 1. Decide whether framing is actually needed
 
@@ -192,22 +208,60 @@ choosing the integration point. A separately managed `ConnectionTLS` chain and
 a client's built-in STARTTLS negotiation must not both encrypt the same stream.
 Do not bypass negotiation/state handling just to insert a length header.
 
-## 7. Implement a ConnectionBase adapter when needed
+## 7. Wire the application-side handler to a connection
 
-For a private transport, a dedicated framing adapter should:
+Create the transport and your receiving application handler first, then the
+adapter. Both borrowed objects must outlive the adapter:
 
-1. Derive from `gloox::ConnectionBase` and `gloox::ConnectionDataHandler`.
-2. Own its lower connection; register itself as that connection's data handler.
-3. Encode each outbound record according to your declared payload boundary.
-4. Keep a decoder across receive calls and forward only decoded payloads to its upper handler.
-5. Delegate connection state, statistics, connect/recv/receive, and clean shutdown consistently.
-6. Reset framing state on reconnect and reject incomplete records at EOF.
-7. Use the connection-chain deferred-deletion rule for callbacks and the sole-owner rule for teardown.
+```cpp
+gloox::LogSink log;
+gloox::ConnectionTCPClient connection(log, "127.0.0.1", 5222);
+MyApplicationHandler application; // implements gloox::ConnectionDataHandler
+tutorial::ApplicationFraming framing(connection, application);
 
-The docs provide the codec, not a production framing adapter. The right adapter
-placement depends on whether you are using a raw parser, a `ConnectionTLS` chain,
-or the client's built-in stream negotiation. Installing a generic wrapper into
-all three without that distinction would silently change the wire protocol.
+if (connection.connect() == gloox::ConnNoError)
+{
+  framing.sendXml("<x/>");
+  connection.recv(10000); // drive this repeatedly in your event loop
+}
+// Stop receive/worker activity before destruction. No network is used by example checks.
+```
+
+This snippet requires `gloox/connectiontcpclient.h`, `gloox/logsink.h`, and
+`application_framing.h`. Replace `MyApplicationHandler` with your own class.
+Use the sample peer address only when that peer actually expects your headers.
+
+The adapter registers itself as the lower connection's **sole data handler**.
+`handleConnect()` resets decoder state; `handleReceivedData()` accumulates
+partial records and forwards complete payloads to the application handler.
+`handleDisconnect()` translates truncated-frame EOF into `ConnIoError`.
+The destructor unregisters itself; it does not delete the borrowed connection
+or application handler. Do not replace that registration while the adapter is
+active, and do not destroy the adapter from one of its callbacks.
+
+The receiving application can own a persistent `gloox::Parser` and feed the
+delivered XML in its own `handleReceivedData()`. Parser/tag callback ownership
+is described in the handler guide. The adapter itself does not parse XML.
+
+**All outbound XML must go through `framing.sendXml()`**. Registering a receive
+handler alone does not intercept sends. Calling `connection.send(xml)` directly
+bypasses the header. The adapter returns `false` for disconnected, oversized,
+or empty local sends; it does not turn allocation failure into a network event.
+
+The adapter forwards the lower connection pointer in application callbacks.
+It guards duplicate close notifications, suppresses further delivery after a
+close request, and resets its decoder on a new connect notification. For an
+already-accepted connection that is connected before registration, explicitly
+initialize the adapter with `handleConnect(&connection)` at the appropriate
+application boundary; registration itself does not synthesize that event.
+
+This example is intended for an application that drives the connection directly.
+It is not a transparent adapter for `ClientBase::send()`: the client owns its
+outbound pipeline, so installing a data handler alone cannot frame those sends.
+If integrating with that client, implement the bridge/wrapper in **your own
+application project** using its existing connection APIs, with the correct TLS
+placement, rather than changing gloox. Never replace an active client's handler
+behind its back. Standard XMPP does not need a binary framing bridge at all.
 
 ## 8. Handle sends, EOF, limits, and timeouts
 

@@ -154,3 +154,18 @@ Machine-specific repository paths were removed from this report and from its
 previous local commit. The new guides contain no PC username or absolute local
 workspace path. The original copyright and license attribution remain in the
 root README; no license notices were added to the guides.
+
+
+## Application-side framing clarification
+
+The framing guide now centers on an application-owned `ConnectionDataHandler`
+adapter, using the existing `ConnectionBase` APIs. Receive callbacks buffer and
+remove headers before passing XML to the application's handler; the application
+sends XML through the adapter's `sendXml()` method. No gloox/glooxd implementation
+changes were made for this clarification.
+
+Separate Windows and Linux example checks passed (1/1 each), including receive
+fragmentation/coalescing, outbound headers, reconnect reset, truncated EOF,
+duplicate disconnect suppression, and detachment of the borrowed connection's
+handler. The two-length codec remains a worked example of a peer-defined header;
+`ConnectionDataHandler` itself does not impose a framing format.

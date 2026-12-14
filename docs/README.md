@@ -6,7 +6,7 @@ sample server, licensing, and the tested platform matrix.
 | Guide | Use it for |
 | --- | --- |
 | [Protocol handlers](PROTOCOL_HANDLERS.md) | Custom XML elements, typed message/presence stanzas, request/reply IQ protocols, and glooxd plugins |
-| [XML framing](XML_FRAMING.md) | Optional binary length headers, partial TCP reads, byte order, buffering, TLS placement, and connection-wrapper integration |
+| [XML framing](XML_FRAMING.md) | Application-side ConnectionDataHandler framing, length headers, partial reads, sends, EOF, and TLS placement |
 | [Executable examples](examples/) | Complete C++17 implementations and independent checks for the tutorial code |
 
 These guides describe the APIs in this checkout. Client-side `gloox` handlers
@@ -43,3 +43,5 @@ The check program creates a disconnected client, attaches/detaches handlers,
 round-trips the custom extension, verifies the server-plugin XPath selects the
 outer IQ, and checks fragmented/coalesced frame delivery. It does not log into
 an XMPP server or certify full protocol interoperability.
+
+The framing adapter is application-side example code: it uses the existing library interfaces and does not modify gloox/glooxd.
