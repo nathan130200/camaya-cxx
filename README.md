@@ -16,7 +16,7 @@ and hand-edited `config.h.win` / `config.h.unix` are not used.
 Install the dependencies into your existing vcpkg installation:
 
 ```powershell
-C:/vcpkg/vcpkg.exe install openssl:x64-windows zlib:x64-windows
+C:/vcpkg/vcpkg.exe install openssl:x64-windows
 cmake --preset windows-vcpkg
 cmake --build --preset windows-debug
 ctest --preset windows-debug
@@ -37,7 +37,7 @@ including transitive OpenSSL and zlib DLLs. Tests do not require changing `PATH`
 ## Linux
 
 With a C++17 compiler, CMake, OpenSSL 3 development headers, and zlib development
-headers installed:
+headers installed (zlib is optional and disabled by default):
 
 ```sh
 cmake --preset linux
@@ -82,7 +82,7 @@ legacy XMPP server features remain incomplete; this is a development example.
 | --- | --- | --- |
 | `BUILD_TESTING` | `ON` | Build standalone executables from `tests/` and register them with CTest |
 | `CAMAYA_BUILD_SERVER` | `ON` | Build the example server |
-| `CAMAYA_ENABLE_ZLIB` | `ON` | Require zlib and enable compression; `OFF` omits the feature |
+| `CAMAYA_ENABLE_ZLIB` | `OFF` | Require zlib and enable compression; `OFF` omits the feature |
 | `CAMAYA_ENABLE_ASAN` | `OFF` | Enable AddressSanitizer for the libraries and executable targets |
 
 Use separate build directories for different toolchains and sanitizer settings.
@@ -104,6 +104,24 @@ cmake -S . -B out/build/linux-asan -DCMAKE_BUILD_TYPE=Debug -DCAMAYA_ENABLE_ASAN
 cmake --build out/build/linux-asan --parallel 4
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 ctest --test-dir out/build/linux-asan --output-on-failure
 ```
+
+Compression is disabled by default. To enable it explicitly:
+
+```powershell
+# Windows, after installing zlib:x64-windows through vcpkg
+cmake --preset windows-vcpkg -DCAMAYA_ENABLE_ZLIB=ON
+```
+
+```sh
+# Linux, after installing zlib1g-dev
+cmake --preset linux -DCAMAYA_ENABLE_ZLIB=ON
+```
+
+Existing CMake caches retain their selected option values. Pass
+`-DCAMAYA_ENABLE_ZLIB=OFF` to disable compression in an existing build.
+ASan is also disabled by default because instrumentation adds runtime and
+memory overhead. Enable it for diagnostic builds; it detects memory errors
+but does not fix them or establish complete protocol correctness.
 
 ## Tested configurations
 
@@ -181,3 +199,14 @@ All consumers must be rebuilt after this change: class layouts changed, Win64
 socket handles are now pointer-sized, and certificate timestamps are 64-bit.
 The existing source layout is retained to keep includes and downstream builds
 recognizable. Changed C++ files use the checked-in `.clang-format` style.
+
+
+## Developer tutorials
+
+See [docs/README.md](docs/README.md) for the documentation index and the commands
+to compile/check the standalone tutorial examples.
+
+- [Protocol handlers](docs/PROTOCOL_HANDLERS.md): raw tags, typed stanzas, custom
+  extensions, incoming and outgoing IQs, ownership, and glooxd plugins.
+- [Optional XML framing](docs/XML_FRAMING.md): length headers, incremental
+  decoding, transport integration, and TLS/compression ordering.

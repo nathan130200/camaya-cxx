@@ -15,7 +15,7 @@ function(camaya_copy_runtime_dependencies target)
       "-DCAMAYA_DESTINATION=$<TARGET_FILE_DIR:${target}>"
       "-DCAMAYA_RUNTIME_DIRS=${runtime_dirs}"
       "-DCAMAYA_COMPILER_DIR=${compiler_dir}"
-      -P "${PROJECT_SOURCE_DIR}/cmake/CopyRuntimeDependencies.cmake"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CopyRuntimeDependencies.cmake"
     COMMAND_EXPAND_LISTS
     VERBATIM)
 endfunction()

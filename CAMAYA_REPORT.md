@@ -124,3 +124,33 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 ctest --test-dir out/build/linux-asa
 Both test runs passed 3/3 suites. For each sample-server executable, a bounded smoke run verified a local listener, one ordinary TCP connection, and graceful SIGTERM shutdown with status 0. The sanitizer run enabled leak detection. The smoke tests did not exercise complete TLS/SASL/XMPP client sessions. Legacy compiler warnings remain visible.
 
 The agent's runtime-only gateway DNS override was removed after persistent global DNS settings were confirmed. Repository name resolution continued to work afterward. No permanent DNS configuration files were edited by the agent.
+
+
+## Compression default
+
+`CAMAYA_ENABLE_ZLIB` now defaults to `OFF`. Explicitly pass `-DCAMAYA_ENABLE_ZLIB=ON` for compression builds. CI enables it explicitly so compression coverage is retained; existing CMake caches keep their configured values.
+
+
+## Developer documentation follow-up
+
+Added `docs/README.md`, `docs/PROTOCOL_HANDLERS.md`, and `docs/XML_FRAMING.md`,
+with independently compiled examples under `docs/examples/`. The guides cover
+client tags, typed stanzas, IQ extension registration, tracked request/reply
+handling, server plugins, ownership, and optional private XML framing.
+
+The framing example defines two unsigned big-endian length fields, validates
+sizes before allocation, and supports partial/coalesced TCP input. Framing is
+an opt-in private protocol; standard XMPP transport behavior was not changed.
+The guide distinguishes plaintext XML framing from framing outside TLS and
+documents compression ordering and backpressure limits.
+
+The standalone documentation example checks passed on Windows and Linux
+(1/1 each). Core Linux tests with `CAMAYA_ENABLE_ZLIB=OFF` passed 3/3. A small
+CMake runtime-helper path correction allows it to be called from the separate
+documentation example project. CI keeps compression explicitly enabled even
+though the library default is now disabled.
+
+Machine-specific repository paths were removed from this report and from its
+previous local commit. The new guides contain no PC username or absolute local
+workspace path. The original copyright and license attribution remain in the
+root README; no license notices were added to the guides.

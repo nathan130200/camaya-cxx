@@ -6,7 +6,7 @@ include(GNUInstallDirs)
 include(cmake/CamayaRuntime.cmake)
 option(CAMAYA_BUILD_SERVER "Build the example server" ON)
 option(CAMAYA_ENABLE_ASAN "Enable AddressSanitizer in diagnostic builds" OFF)
-option(CAMAYA_ENABLE_ZLIB "Enable stream compression (requires zlib)" ON)
+option(CAMAYA_ENABLE_ZLIB "Enable stream compression (requires zlib)" OFF)
 
 find_package(OpenSSL 3.0 REQUIRED)
 find_package(Threads REQUIRED)
