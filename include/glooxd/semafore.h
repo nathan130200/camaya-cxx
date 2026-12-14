@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef SEMAFORE_H__
 #define SEMAFORE_H__
 
@@ -29,45 +28,45 @@ namespace glooxd
      */
     class GLOOXD_API Semaphore
     {
-      public:
-        /**
+    public:
+      /**
          * Contructs a new simple semaphore.
          * @param value The initial semaphore value.
          */
-        Semaphore( int value = 0 );
+      Semaphore(int value = 0);
 
-        /**
+      /**
          * Destructor.
          */
-        ~Semaphore();
+      ~Semaphore();
 
-        /**
+      /**
          * Waits for the semaphore.
          */
-        void wait();
+      void wait();
 
-        /**
+      /**
          * Tries to wait for the semaphore.
          * @return @b True if the semaphore could be locked,
          * @b false otherwise.
          */
-        bool trywait();
+      bool trywait();
 
-        /**
+      /**
          * Posts (adds 1) to the semaphore.
          */
-        void post();
+      void post();
 
-      private:
-        class SemaphoreImpl;
+    private:
+      Semaphore(const Semaphore&) = delete;
+      class SemaphoreImpl;
 
-        Semaphore& operator=( const Semaphore& );
-        SemaphoreImpl* m_semaphore;
-
+      Semaphore& operator=(const Semaphore&);
+      SemaphoreImpl* m_semaphore;
     };
 
-  }
+  } // namespace util
 
-}
+} // namespace glooxd
 
 #endif // SEMAFORE_H__

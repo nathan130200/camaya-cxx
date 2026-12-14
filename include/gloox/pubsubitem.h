@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef PUBSUBITEM_H__
 #define PUBSUBITEM_H__
 
@@ -36,67 +35,76 @@ namespace gloox
      */
     class GLOOX_API Item
     {
-      public:
-        /**
+    public:
+      /**
         * Constructs a new empty Item.
         */
-        Item();
+      Item();
 
-        /**
+      /**
         * Constructs a new Item from the given Tag.
         * @param tag The Tag to parse.
         */
-        Item( const Tag* tag );
+      Item(const Tag* tag);
 
-        /**
+      /**
          * Copy constructor.
          * @param item The Item to be copied.
          */
-        Item( const Item& item );
+      Item(const Item& item);
+      Item& operator=(const Item& item);
 
-        /**
+      /**
         * Destructor.
         */
-        ~Item();
+      ~Item();
 
-        /**
+      /**
          * Returns the Item's payload.
          * @return The layload.
          */
-        const Tag* payload() const { return m_payload; }
+      const Tag* payload() const
+      {
+        return m_payload;
+      }
 
-        /**
+      /**
          * Sets the item's payload.
          * @param tag A payload tag.
          */
-        void setPayload( Tag* tag );
+      void setPayload(Tag* tag);
 
-        /**
+      /**
          * Returns the item ID.
          * @return The item ID.
          */
-        const std::string& id() const { return m_id; }
+      const std::string& id() const
+      {
+        return m_id;
+      }
 
-        /**
+      /**
          * Sets the item's ID.
          * @param id The item's ID.
          */
-        void setID( const std::string& id ) { m_id = id; }
+      void setID(const std::string& id)
+      {
+        m_id = id;
+      }
 
-        /**
+      /**
          * Creates and returns a Tag representation of the Item.
          * @return An XML representation of the Item.
          */
-        Tag* tag() const;
+      Tag* tag() const;
 
-      private:
-        Tag* m_payload;
-        std::string m_id;
-
+    private:
+      Tag* m_payload;
+      std::string m_id;
     };
 
-  }
+  } // namespace PubSub
 
-}
+} // namespace gloox
 
 #endif // PUBSUBITEM_H__

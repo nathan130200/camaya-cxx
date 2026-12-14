@@ -10,13 +10,15 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef EVENTDISPATCHER_H__
 #define EVENTDISPATCHER_H__
 
 #include "event.h"
+#include "macros.h"
 
 #include <map>
+#include <memory>
+#include <mutex>
 #include <string>
 
 namespace gloox
@@ -30,21 +32,21 @@ namespace gloox
    * @author Jakob Schröter <js@camaya.net>
    * @since 1.0
    */
-  class EventDispatcher
+  class GLOOX_API EventDispatcher
   {
 
-    public:
-      /**
+  public:
+    /**
        * Creates a new EventDispatcher object. You should not need to use this class directly.
        */
-      EventDispatcher();
+    EventDispatcher();
 
-      /**
+    /**
        * Virtual Destructor.
        */
-      virtual ~EventDispatcher();
+    virtual ~EventDispatcher();
 
-      /**
+    /**
        * Looks for handlers for the given Event, and removes the handlers if requested.
        * @param event The Event to dispatch.
        * @param context An identifier that limits the EventHandlers that will get notified to
@@ -52,37 +54,43 @@ namespace gloox
        * @param remove Whether or not to remove the context from the list of known contexts. Useful for
        * IQ IDs.
        */
-      void dispatch( const Event& event, const std::string& context, bool remove );
+    void dispatch(const Event& event, const std::string& context, bool remove);
 
-      /**
+    /**
        * Looks for handlers for the given Event, identified by its type.
        * @param event The event to dispatch.
        */
-      void dispatch( const Event& event );
+    void dispatch(const Event& event);
 
-      /**
+    /**
        * Registers the given EventHandler to be notified about Events with the given context.
        * The context will usually be an IQ ID.
        * @param eh The EventHandler to register.
        * @param context The context to register the EventHandler for.
        */
-      void registerEventHandler( EventHandler* eh, const std::string& context );
+    void registerEventHandler(EventHandler* eh, const std::string& context);
 
-      /**
+    /**
        * Removes the given EventHandler.
        * @param eh The EventHandler to remove.
        */
-      void removeEventHandler( EventHandler* eh );
+    void removeEventHandler(EventHandler* eh);
 
-    private:
-      typedef std::multimap<const std::string, EventHandler*> ContextHandlerMap;
-      typedef std::multimap<Event::EventType, EventHandler*> TypeHandlerMap;
+  private:
+    struct Registration
+    {
+      EventHandler* handler;
+      bool active = true;
+    };
+    typedef std::shared_ptr<Registration> RegistrationPtr;
+    typedef std::multimap<std::string, RegistrationPtr> ContextHandlerMap;
+    typedef std::multimap<Event::EventType, EventHandler*> TypeHandlerMap;
 
-      ContextHandlerMap m_contextHandlers;
-      TypeHandlerMap m_typeHandlers;
-
+    std::recursive_mutex m_mutex;
+    ContextHandlerMap m_contextHandlers;
+    TypeHandlerMap m_typeHandlers;
   };
 
-}
+} // namespace gloox
 
 #endif // EVENTDISPATCHER_H__

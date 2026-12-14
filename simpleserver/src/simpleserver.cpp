@@ -18,8 +18,41 @@
 #include <glooxd/vcardmanager.h>
 #include <gloox/gloox.h>
 #include <cstdio>
+#include <csignal>
 
 using namespace glooxd;
+
+namespace
+{
+  volatile std::sig_atomic_t stopRequested = 0;
+
+  void requestStop(int)
+  {
+    stopRequested = 1;
+  }
+
+  class SignalGuard
+  {
+  public:
+    SignalGuard()
+        : interrupt(std::signal(SIGINT, requestStop)), terminate(std::signal(SIGTERM, requestStop))
+    {
+      stopRequested = 0;
+    }
+    ~SignalGuard()
+    {
+      if (interrupt != SIG_ERR)
+        std::signal(SIGINT, interrupt);
+      if (terminate != SIG_ERR)
+        std::signal(SIGTERM, terminate);
+    }
+
+  private:
+    using Handler = void (*)(int);
+    Handler interrupt;
+    Handler terminate;
+  };
+} // namespace
 
 /*
  * Simple test server using glooxd.
@@ -30,118 +63,116 @@ using namespace glooxd;
 
 SimpleServer::SimpleServer()
 {
-    m_log.registerLogHandler(gloox::LogLevelDebug,
-                             gloox::LogAreaAll /*
+  m_log.registerLogHandler(gloox::LogLevelDebug, gloox::LogAreaAll /*
                                 | static_cast<gloox::LogArea>( LogAreaC2S )
                                 | static_cast<gloox::LogArea>( LogAreaStreamBase )
                                 | static_cast<gloox::LogArea>( LogAreaSM )
                                 | static_cast<gloox::LogArea>( LogAreaRouter )*/
-                             ,
-                             this);
+                           ,
+                           this);
 
-    ConfigManager cm(m_log);
-    // Do not add domains just yet. They are pushed to components
-    // only once, so add them when all components are in place.
+  ConfigManager cm(m_log);
+  // Do not add domains just yet. They are pushed to components
+  // only once, so add them when all components are in place.
 
-    Router r(cm, m_log);
+  Router r(cm, m_log);
 
-    SM sm(r, cm, m_log, this);
-    sm.addPlugin(new RosterManager(sm, r, this));
-    sm.addPlugin(new PresenceManager(sm, r, this));
-    sm.addPlugin(new MessageManager(sm, r));
-    // sm.addPlugin(new VCardManager(sm, r));
-    sm.addPlugin(new DiscoManager(sm, r));
-    //   sm.addPlugin( new OfflineMessage( sm, r, this ) );
-    // sm.addPlugin( new PrivateXMLStorage( sm, r, this ) );
-    //   sm.addPlugin( new Privacy( sm, r, this ) );
-    // etc
+  SM sm(r, cm, m_log, this);
+  sm.addPlugin(new RosterManager(sm, r, this));
+  sm.addPlugin(new PresenceManager(sm, r, this));
+  sm.addPlugin(new MessageManager(sm, r));
+  // sm.addPlugin(new VCardManager(sm, r));
+  sm.addPlugin(new DiscoManager(sm, r));
+  //   sm.addPlugin( new OfflineMessage( sm, r, this ) );
+  // sm.addPlugin( new PrivateXMLStorage( sm, r, this ) );
+  //   sm.addPlugin( new Privacy( sm, r, this ) );
+  // etc
 
-    C2S c2s(r, cm, m_log, sm);
-    //   c2s.setStrictXMPP( false ); // relax the rules a bit
-    c2s.registerStreamFeature(new FeatureSTARTTLS(true, this));
-    c2s.registerStreamFeature(new FeatureSASL(true, this, gloox::SaslMechPlain));
-    c2s.registerStreamFeature(new FeatureCompression());
-    c2s.registerStreamFeature(new FeatureResourceBind(sm));
-    c2s.registerStreamFeature(new FeatureSession());
+  C2S c2s(r, cm, m_log, sm);
+  //   c2s.setStrictXMPP( false ); // relax the rules a bit
+  c2s.registerStreamFeature(new FeatureSTARTTLS(true, this));
+  c2s.registerStreamFeature(new FeatureSASL(true, this, gloox::SaslMechPlain));
+  c2s.registerStreamFeature(new FeatureCompression());
+  c2s.registerStreamFeature(new FeatureResourceBind(sm));
+  c2s.registerStreamFeature(new FeatureSession());
 
-    cm.addC2SInterface("127.0.0.1", 5222);
-    cm.bindDomain("warface", "127.0.0.1", 5222);
+  cm.addC2SInterface("127.0.0.1", 5222);
+  cm.bindDomain("warface", "127.0.0.1", 5222);
 
-    while (true)
-    {
-        r.run();
-        sm.run();
-        c2s.run();
-    }
+  SignalGuard signals;
+  while (!stopRequested)
+  {
+    r.run();
+    sm.run();
+    c2s.run();
+  }
+  cm.shutdown();
 }
 
-SimpleServer::~SimpleServer()
+SimpleServer::~SimpleServer() {}
+
+bool SimpleServer::handleUserRequest(const gloox::JID& bare)
 {
+  printf("user account checked: %s\n", bare.full().c_str());
+  return true;
 }
 
-bool SimpleServer::handleUserRequest(const gloox::JID &bare)
+bool SimpleServer::handleSASLPlain(const std::string& authzid, const std::string& authcid,
+                                   const std::string& password)
 {
-    printf("user account checked: %s\n", bare.full().c_str());
-    return true;
+  printf("SASL PLAIN requested:\n    authzid: %s,\n    authcid: %s,\n    password: %s\n",
+         authzid.c_str(), authcid.c_str(), password.c_str());
+  // Check credentials here. Return true if ok, false otherwise.
+  return true;
 }
 
-bool SimpleServer::handleSASLPlain(const std::string &authzid,
-                                   const std::string &authcid,
-                                   const std::string &password)
+void SimpleServer::handleSASLDigestMD5(const std::string& username, const std::string& realm,
+                                       const std::string& authzid, std::string& password)
 {
-    printf("SASL PLAIN requested:\n    authzid: %s,\n    authcid: %s,\n    password: %s\n", authzid.c_str(), authcid.c_str(), password.c_str());
-    // Check credentials here. Return true if ok, false otherwise.
-    return true;
+  printf("SASL DIGEST-MD5 requested:\n    username: %s,\n    realm: %s,\n    authzid: %s\n    "
+         "password: test\n",
+         username.c_str(), realm.c_str(), authzid.c_str());
+  password = "test";
 }
 
-void SimpleServer::handleSASLDigestMD5(const std::string &username,
-                                       const std::string &realm,
-                                       const std::string &authzid,
-                                       std::string &password)
+const Roster SimpleServer::getRoster(const gloox::JID& jid)
 {
-    printf("SASL DIGEST-MD5 requested:\n    username: %s,\n    realm: %s,\n    authzid: %s\n    password: test\n",
-           username.c_str(), realm.c_str(), authzid.c_str());
-    password = "test";
+  glooxd::Roster rm;
+
+  if (jid.bare() == "js@glooxd.im")
+    rm.insert(std::make_pair("admin@glooxd.im", gloox::S10nBoth));
+  if (jid.bare() == "admin@glooxd.im")
+    rm.insert(std::make_pair("js@glooxd.im", gloox::S10nBoth));
+
+  return rm;
 }
 
-const Roster SimpleServer::getRoster(const gloox::JID &jid)
+const std::string SimpleServer::handleKeyRequest(const std::string& domain)
 {
-    glooxd::Roster rm;
+  printf("private key requested for %s\n", domain.c_str());
 
-    if (jid.bare() == "js@glooxd.im")
-        rm.insert(std::make_pair("admin@glooxd.im", gloox::S10nBoth));
-    if (jid.bare() == "admin@glooxd.im")
-        rm.insert(std::make_pair("js@glooxd.im", gloox::S10nBoth));
-
-    return rm;
+  return "server.key";
 }
 
-const std::string SimpleServer::handleKeyRequest(const std::string &domain)
+const std::string SimpleServer::handleCertificateRequest(const std::string& domain)
 {
-    printf("private key requested for %s\n", domain.c_str());
-
-    return "server.key";
+  printf("cert requested for %s\n", domain.c_str());
+  return "server.crt";
 }
 
-const std::string SimpleServer::handleCertificateRequest(const std::string &domain)
+gloox::Tag* SimpleServer::getPrivateXML(const gloox::JID& jid, const gloox::Tag* root)
 {
-    printf("cert requested for %s\n", domain.c_str());
-    return "server.crt";
+  if (root && root->name() == "roster" && root->xmlns() == gloox::XMLNS_ROSTER_DELIMITER)
+  {
+    gloox::Tag* r = new gloox::Tag("roster", "::");
+    r->setXmlns(gloox::XMLNS_ROSTER_DELIMITER);
+    return r;
+  }
+
+  return 0;
 }
 
-gloox::Tag *SimpleServer::getPrivateXML(const gloox::JID &jid, const gloox::Tag *root)
+void SimpleServer::handleLog(gloox::LogLevel level, gloox::LogArea area, const std::string& message)
 {
-    if (root && root->name() == "roster" && root->xmlns() == gloox::XMLNS_ROSTER_DELIMITER)
-    {
-        gloox::Tag *r = new gloox::Tag("roster", "::");
-        r->setXmlns(gloox::XMLNS_ROSTER_DELIMITER);
-        return r;
-    }
-
-    return 0;
-}
-
-void SimpleServer::handleLog(gloox::LogLevel level, gloox::LogArea area, const std::string &message)
-{
-    printf("log: level: %d, area: %d, %s\n", level, area, message.c_str());
+  printf("log: level: %d, area: %d, %s\n", level, area, message.c_str());
 }

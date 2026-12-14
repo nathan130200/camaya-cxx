@@ -10,8 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
-
 #ifndef TLSOPENSSLBASE_H__
 #define TLSOPENSSLBASE_H__
 
@@ -35,73 +33,75 @@ namespace gloox
    */
   class OpenSSLBase : public TLSBase
   {
-    public:
-      /**
+  public:
+    /**
        * Constructor.
        * @param th The TLSHandler to handle TLS-related events.
        * @param server The server to use in certificate verification.
        */
-      OpenSSLBase( TLSHandler* th, const std::string& server = EmptyString );
+    OpenSSLBase(TLSHandler* th, const std::string& server = EmptyString);
 
-      /**
+    /**
        * Virtual destructor.
        */
-      virtual ~OpenSSLBase();
+    virtual ~OpenSSLBase();
 
-      // reimplemented from TLSBase
-      virtual bool init( const std::string& clientKey = EmptyString,
-                         const std::string& clientCerts = EmptyString,
-                         const StringList& cacerts = StringList() );
+    // reimplemented from TLSBase
+    virtual bool init(const std::string& clientKey = EmptyString,
+                      const std::string& clientCerts = EmptyString,
+                      const StringList& cacerts = StringList());
 
-      // reimplemented from TLSBase
-      virtual bool encrypt( const std::string& data );
+    // reimplemented from TLSBase
+    virtual bool encrypt(const std::string& data);
 
-      // reimplemented from TLSBase
-      virtual int decrypt( const std::string& data );
+    // reimplemented from TLSBase
+    virtual int decrypt(const std::string& data);
 
-      // reimplemented from TLSBase
-      virtual void cleanup();
+    // reimplemented from TLSBase
+    virtual void cleanup();
 
-      // reimplemented from TLSBase
-      virtual bool handshake();
+    // reimplemented from TLSBase
+    virtual bool handshake();
 
-      // reimplemented from TLSBase
-      virtual void setCACerts( const StringList& cacerts );
+    // reimplemented from TLSBase
+    virtual void setCACerts(const StringList& cacerts);
 
-      // reimplemented from TLSBase
-      virtual void setClientCert( const std::string& clientKey, const std::string& clientCerts );
+    // reimplemented from TLSBase
+    virtual void setClientCert(const std::string& clientKey, const std::string& clientCerts);
 
-    protected:
-      virtual bool setType() = 0;
-      virtual int handshakeFunction() = 0;
+  protected:
+    virtual bool setType() = 0;
+    virtual int handshakeFunction() = 0;
 
-      SSL* m_ssl;
-      SSL_CTX* m_ctx;
-      BIO* m_ibio;
-      BIO* m_nbio;
+    SSL* m_ssl;
+    SSL_CTX* m_ctx;
+    BIO* m_ibio;
+    BIO* m_nbio;
 
-    private:
-      void pushFunc();
-      virtual bool privateInit() { return true; }
+  private:
+    void pushFunc();
+    virtual bool privateInit()
+    {
+      return true;
+    }
 
-      enum TLSOperation
-      {
-        TLSHandshake,
-        TLSWrite,
-        TLSRead
-      };
+    enum TLSOperation
+    {
+      TLSHandshake,
+      TLSWrite,
+      TLSRead
+    };
 
-      void doTLSOperation( TLSOperation op );
-      int ASN1Time2UnixTime( ASN1_TIME* time );
+    void doTLSOperation(TLSOperation op);
+    std::int64_t ASN1Time2UnixTime(ASN1_TIME* time);
 
-      std::string m_recvBuffer;
-      std::string m_sendBuffer;
-      char* m_buf;
-      const int m_bufsize;
-
+    std::string m_recvBuffer;
+    std::string m_sendBuffer;
+    char* m_buf;
+    const int m_bufsize;
   };
 
-}
+} // namespace gloox
 
 #endif // HAVE_OPENSSL
 

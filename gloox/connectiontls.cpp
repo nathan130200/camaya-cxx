@@ -18,18 +18,15 @@
 namespace gloox
 {
 
-  ConnectionTLS::ConnectionTLS(ConnectionDataHandler *cdh, ConnectionBase *conn, const LogSink &log)
-      : ConnectionBase(cdh),
-        m_connection(conn), m_tls(0), m_tlsHandler(0),
-        m_log(log)
+  ConnectionTLS::ConnectionTLS(ConnectionDataHandler* cdh, ConnectionBase* conn, const LogSink& log)
+      : ConnectionBase(cdh), m_connection(conn), m_tls(0), m_tlsHandler(0), m_log(log)
   {
     if (m_connection)
       m_connection->registerConnectionDataHandler(this);
   }
 
-  ConnectionTLS::ConnectionTLS(ConnectionBase *conn, const LogSink &log)
-      : ConnectionBase(0),
-        m_connection(conn), m_tls(0), m_tlsHandler(0), m_log(log)
+  ConnectionTLS::ConnectionTLS(ConnectionBase* conn, const LogSink& log)
+      : ConnectionBase(0), m_connection(conn), m_tls(0), m_tlsHandler(0), m_log(log)
   {
     if (m_connection)
       m_connection->registerConnectionDataHandler(this);
@@ -41,8 +38,10 @@ namespace gloox
     delete m_tls;
   }
 
-  void ConnectionTLS::setConnectionImpl(ConnectionBase *connection)
+  void ConnectionTLS::setConnectionImpl(ConnectionBase* connection)
   {
+    if (connection == m_connection)
+      return;
     if (m_connection)
     {
       m_connection->registerConnectionDataHandler(0);
@@ -91,7 +90,7 @@ namespace gloox
     return m_connection ? m_connection->recv(timeout) : ConnNotConnected;
   }
 
-  bool ConnectionTLS::send(const std::string &data)
+  bool ConnectionTLS::send(const std::string& data)
   {
     if (m_state != StateConnected)
       return false;
@@ -126,57 +125,58 @@ namespace gloox
     m_state = StateDisconnected;
   }
 
-  void ConnectionTLS::getStatistics(long int &totalIn, long int &totalOut)
+  void ConnectionTLS::getStatistics(long int& totalIn, long int& totalOut)
   {
     if (m_connection)
       m_connection->getStatistics(totalIn, totalOut);
   }
 
-  ConnectionBase *ConnectionTLS::newInstance() const
+  ConnectionBase* ConnectionTLS::newInstance() const
   {
-    ConnectionBase *newConn = 0;
+    ConnectionBase* newConn = 0;
     if (m_connection)
       newConn = m_connection->newInstance();
     return new ConnectionTLS(m_handler, newConn, m_log);
   }
 
-  void ConnectionTLS::handleReceivedData(const ConnectionBase * /*connection*/, const std::string &data)
+  void ConnectionTLS::handleReceivedData(const ConnectionBase* /*connection*/,
+                                         const std::string& data)
   {
     if (m_tls)
       m_tls->decrypt(data);
   }
 
-  void ConnectionTLS::handleConnect(const ConnectionBase * /*connection*/)
+  void ConnectionTLS::handleConnect(const ConnectionBase* /*connection*/)
   {
     if (m_tls)
       m_tls->handshake();
   }
 
-  void ConnectionTLS::handleDisconnect(const ConnectionBase * /*connection*/, ConnectionError reason)
+  void ConnectionTLS::handleDisconnect(const ConnectionBase* /*connection*/, ConnectionError reason)
   {
+    cleanup();
     if (m_handler)
       m_handler->handleDisconnect(this, reason);
-
-    cleanup();
   }
 
-  void ConnectionTLS::handleEncryptedData(const TLSBase * /*tls*/, const std::string &data)
+  void ConnectionTLS::handleEncryptedData(const TLSBase* /*tls*/, const std::string& data)
   {
     if (m_connection)
       m_connection->send(data);
   }
 
-  void ConnectionTLS::handleDecryptedData(const TLSBase * /*tls*/, const std::string &data)
+  void ConnectionTLS::handleDecryptedData(const TLSBase* /*tls*/, const std::string& data)
   {
     if (m_handler)
       m_handler->handleReceivedData(this, data);
     else
     {
-      m_log.log(LogLevelDebug, LogAreaClassConnectionTLS, "Data received and decrypted but no handler");
+      m_log.log(LogLevelDebug, LogAreaClassConnectionTLS,
+                "Data received and decrypted but no handler");
     }
   }
 
-  void ConnectionTLS::handleHandshakeResult(const TLSBase *tls, bool success, CertInfo &certinfo)
+  void ConnectionTLS::handleHandshakeResult(const TLSBase* tls, bool success, CertInfo& certinfo)
   {
     if (success)
     {
@@ -202,4 +202,4 @@ namespace gloox
     }
   }
 
-}
+} // namespace gloox

@@ -10,7 +10,6 @@
  * This software is distributed without any warranty.
  */
 
-
 #ifndef TLSDEFAULT_H__
 #define TLSDEFAULT_H__
 
@@ -32,83 +31,83 @@ namespace gloox
    */
   class GLOOX_API TLSDefault : public TLSBase
   {
-    public:
-
-      /**
+  public:
+    /**
        * Supported TLS types.
        */
-      enum Type
-      {
-        VerifyingClient   =  1,     /**< TLS client, verifying, available for all
+    enum Type
+    {
+      VerifyingClient = 1, /**< TLS client, verifying, available for all
                                      * TLS implementations. */
-        AnonymousClient   =  2,     /**< Anonymous TLS client (non-verifying), available with
+      AnonymousClient = 2, /**< Anonymous TLS client (non-verifying), available with
                                      * GnuTLS. */
-        VerifyingServer   =  4,     /**< TLS server, verifying, currently not available. */
-        AnonymousServer   =  8      /**< Anonymous TLS server (non-verifying), available with
+      VerifyingServer = 4, /**< TLS server, verifying, currently not available. */
+      AnonymousServer = 8  /**< Anonymous TLS server (non-verifying), available with
                                      * GnuTLS. */
-      };
+    };
 
-      /**
+    /**
        * Constructs a new TLS wrapper.
        * @param th The TLSHandler to handle TLS-related events.
        * @param server The server to use in certificate verification.
        * @param type What you want to use this TLS object for.
        */
-      TLSDefault( TLSHandler* th, const std::string server, Type type = VerifyingClient );
+    TLSDefault(TLSHandler* th, const std::string server, Type type = VerifyingClient);
 
-      /**
+    /**
        * Virtual Destructor.
        */
-      virtual ~TLSDefault();
+    virtual ~TLSDefault();
 
-      // reimplemented from TLSBase
-      virtual bool init( const std::string& clientKey = EmptyString,
-                         const std::string& clientCerts = EmptyString,
-                         const StringList& cacerts = StringList() );
+    // reimplemented from TLSBase
+    virtual bool init(const std::string& clientKey = EmptyString,
+                      const std::string& clientCerts = EmptyString,
+                      const StringList& cacerts = StringList());
 
-      // reimplemented from TLSBase
-      virtual bool encrypt( const std::string& data );
+    // reimplemented from TLSBase
+    virtual bool encrypt(const std::string& data);
 
-      // reimplemented from TLSBase
-      virtual int decrypt( const std::string& data );
+    // reimplemented from TLSBase
+    virtual int decrypt(const std::string& data);
 
-      // reimplemented from TLSBase
-      virtual void cleanup();
+    // reimplemented from TLSBase
+    virtual void cleanup();
 
-      // reimplemented from TLSBase
-      virtual bool handshake();
+    // reimplemented from TLSBase
+    virtual bool handshake();
 
-      // reimplemented from TLSBase
-      virtual bool isSecure() const;
+    // reimplemented from TLSBase
+    virtual bool isSecure() const;
 
-      // reimplemented from TLSBase
-      virtual bool hasChannelBinding() const;
+    // reimplemented from TLSBase
+    virtual bool hasChannelBinding() const;
 
-      // reimplemented from TLSBase
-      virtual const std::string channelBinding() const;
+    // reimplemented from TLSBase
+    virtual const std::string channelBinding() const;
 
-      // reimplemented from TLSBase
-      virtual const std::string channelBindingType() const;
+    // reimplemented from TLSBase
+    virtual const std::string channelBindingType() const;
 
-      // reimplemented from TLSBase
-      virtual void setCACerts( const StringList& cacerts );
+    // reimplemented from TLSBase
+    virtual void setCACerts(const StringList& cacerts);
 
-      // reimplemented from TLSBase
-      virtual const CertInfo& fetchTLSInfo() const;
+    // reimplemented from TLSBase
+    virtual const CertInfo& fetchTLSInfo() const;
 
-      // reimplemented from TLSBase
-      virtual void setClientCert( const std::string& clientKey, const std::string& clientCerts );
+    // reimplemented from TLSBase
+    virtual void setClientCert(const std::string& clientKey, const std::string& clientCerts);
 
-      /**
+    /**
        * Returns an ORed list of supported TLS types.
        * @return ORed TLSDefault::type members.
        */
-      static int types();
+    static int types();
 
-    private:
-      TLSBase* m_impl;
-
+  private:
+    TLSDefault& operator=(const TLSDefault&) = delete;
+    TLSDefault(const TLSDefault&) = delete;
+    TLSBase* m_impl;
   };
-}
+} // namespace gloox
 
 #endif // TLSDEFAULT_H__

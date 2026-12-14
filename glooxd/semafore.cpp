@@ -10,157 +10,56 @@
   This software is distributed without any warranty.
 */
 
-
 #include "semafore.h"
-
-#if !defined( _WIN32 ) && !defined( _WIN32_WCE )
-# include "config.h"
-#include <errno.h>
-#endif
-
-#ifdef _WIN32
-# include <windows.h>
-#endif
-
-#ifdef _WIN32_WCE
-# include <winbase.h>
-#endif
-
-#if defined(__APPLE__) && defined(__MACH__)
-  // NOTE: On Mac OS, unnamed semaphores are not implemented,
-  // even though the headers are all there.
-  // So, we'll use the native Mach type.
-# include <mach/mach_init.h>
-# include <mach/semaphore.h>
-# include <mach/task.h>
-#elif defined(HAVE_PTHREAD)
-# include <semaphore.h>
-#endif
-
-#include <stdio.h>
+#include <condition_variable>
+#include <mutex>
+#include <stdexcept>
+#include <limits>
 
 namespace glooxd
 {
-
   namespace util
   {
-
     class Semaphore::SemaphoreImpl
     {
-      public:
-        SemaphoreImpl( int value );
-        ~SemaphoreImpl();
-        void wait();
-        bool trywait();
-        void post();
-      private:
-        SemaphoreImpl( const SemaphoreImpl& );
-        SemaphoreImpl& operator=( const SemaphoreImpl& );
-
-#ifdef _WIN32
-        HANDLE m_semaphore;
-#elif defined(__APPLE__) && defined(__MACH__)
-        semaphore_t m_semaphore;
-#elif defined( HAVE_PTHREAD )
-        sem_t m_semaphore;
-#endif
-
-    };
-
-    Semaphore::SemaphoreImpl::SemaphoreImpl( int value )
-    {
-#ifdef _WIN32
-      m_semaphore = CreateSemaphore( 0, 0, 123456, 0 );
-#elif defined(__APPLE__) && defined(__MACH__)
-      kern_return_t result = semaphore_create( mach_task_self(), &m_semaphore, SYNC_POLICY_FIFO, value );
-      if( result != KERN_SUCCESS )
+    public:
+      explicit SemaphoreImpl(int initial) : count(initial)
       {
-#ifdef DEBUG
-        printf( "Semaphore::SemaphoreImpl() call to semaphore_create failed: %d\n", result );
-#endif
+        if (initial < 0)
+          throw std::invalid_argument("negative semaphore count");
       }
-#elif defined( HAVE_PTHREAD )
-      int result = sem_init( &m_semaphore, 0, value );
-      if( result == -1 )
-      {
-#ifdef DEBUG
-        printf( "Semaphore::SemaphoreImpl() call to sem_init failed: %d\n", errno );
-#endif
-      } 
-#endif
-    }
-
-    Semaphore::SemaphoreImpl::~SemaphoreImpl()
-    {
-#ifdef _WIN32
-      CloseHandle( m_semaphore );
-#elif defined(__APPLE__) && defined(__MACH__)
-      semaphore_destroy( mach_task_self(), m_semaphore );
-#elif defined( HAVE_PTHREAD )
-      sem_destroy( &m_semaphore );
-#endif
-    }
-
-    void Semaphore::SemaphoreImpl::wait()
-    {
-#ifdef _WIN32
-      WaitForSingleObject( m_semaphore, INFINITE );
-#elif defined(__APPLE__) && defined(__MACH__)
-      semaphore_wait( m_semaphore );
-#elif defined( HAVE_PTHREAD )
-      sem_wait( &m_semaphore );
-#endif
-    }
-
-    bool Semaphore::SemaphoreImpl::trywait()
-    {
-#ifdef _WIN32
-      return ( WaitForSingleObject( m_semaphore, 0 ) == WAIT_OBJECT_0 );
-#elif defined(__APPLE__) && defined(__MACH__)
-      mach_timespec_t timeout = { 0, 0 };
-      return ( semaphore_timedwait( m_semaphore, timeout ) == KERN_SUCCESS );
-#elif defined( HAVE_PTHREAD )
-      return !sem_trywait( &m_semaphore );
-#endif
-      return true;
-    }
-
-    void Semaphore::SemaphoreImpl::post()
-    {
-#ifdef _WIN32
-      ReleaseSemaphore( m_semaphore, 1, 0 );
-#elif defined(__APPLE__) && defined(__MACH__)
-      semaphore_signal( m_semaphore );
-#elif defined( HAVE_PTHREAD )
-      sem_post( &m_semaphore );
-#endif
-    }
-
-    Semaphore::Semaphore( int value )
-      : m_semaphore( new SemaphoreImpl( value ) )
-    {
-    }
-
+      std::mutex mutex;
+      std::condition_variable ready;
+      unsigned long count;
+    };
+    Semaphore::Semaphore(int value) : m_semaphore(new SemaphoreImpl(value)) {}
     Semaphore::~Semaphore()
     {
       delete m_semaphore;
     }
-
     void Semaphore::wait()
     {
-      m_semaphore->wait();
+      std::unique_lock<std::mutex> lock(m_semaphore->mutex);
+      m_semaphore->ready.wait(lock, [this] { return m_semaphore->count != 0; });
+      --m_semaphore->count;
     }
-
     bool Semaphore::trywait()
     {
-      return m_semaphore->trywait();
+      std::lock_guard<std::mutex> lock(m_semaphore->mutex);
+      if (!m_semaphore->count)
+        return false;
+      --m_semaphore->count;
+      return true;
     }
-
     void Semaphore::post()
     {
-      m_semaphore->post();
+      {
+        std::lock_guard<std::mutex> lock(m_semaphore->mutex);
+        if (m_semaphore->count == std::numeric_limits<unsigned long>::max())
+          throw std::overflow_error("semaphore count overflow");
+        ++m_semaphore->count;
+      }
+      m_semaphore->ready.notify_one();
     }
-
-  }
-
-}
+  } // namespace util
+} // namespace glooxd

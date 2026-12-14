@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef FEATURESTARTTLS_H__
 #define FEATURESTARTTLS_H__
 
@@ -23,7 +22,7 @@ namespace gloox
 {
   class Tag;
   class ConnectionTLSServer;
-}
+} // namespace gloox
 
 namespace glooxd
 {
@@ -38,63 +37,62 @@ namespace glooxd
    */
   class GLOOXD_API FeatureSTARTTLS : public StreamFeature, public gloox::TLSHandler
   {
-    public:
-      /**
+  public:
+    /**
        * Constructor.
        * @param @b True if a &lt;required/&gt; should be included
        * in the stream feature.
        * @param cp The CertificateProvider.
        */
-      FeatureSTARTTLS( bool required,
-                       CertificateProvider* cp );
+    FeatureSTARTTLS(bool required, CertificateProvider* cp);
 
-      /**
+    /**
        * virtual destructor.
        */
-      virtual ~FeatureSTARTTLS();
+    virtual ~FeatureSTARTTLS();
 
-      // reimplemented from StreamFeature
-      virtual const std::string& filterString() const;
+    // reimplemented from StreamFeature
+    virtual const std::string& filterString() const;
 
-      // reimplemented from StreamFeature
-      virtual gloox::Tag* tag( int state, const std::string& domain );
+    // reimplemented from StreamFeature
+    virtual gloox::Tag* tag(int state, const std::string& domain);
 
-      // reimplemented from StreamFeature
-      virtual StreamFeature* newInstance() const
-      {
-        return new FeatureSTARTTLS( m_required, m_cp );
-      }
+    // reimplemented from StreamFeature
+    virtual StreamFeature* newInstance() const
+    {
+      return new FeatureSTARTTLS(m_required, m_cp);
+    }
 
-      // reimplemented from StreamFeature
-      virtual void handleTag( gloox::Tag* tag );
+    // reimplemented from StreamFeature
+    virtual void handleTag(gloox::Tag* tag);
 
-      // reimplemented from gloox::TLSHandler
-      virtual void handleEncryptedData( const gloox::TLSBase* /*base*/, const std::string& /*data*/ ) {}
+    // reimplemented from gloox::TLSHandler
+    virtual void handleEncryptedData(const gloox::TLSBase* /*base*/, const std::string& /*data*/) {}
 
-      // reimplemented from gloox::TLSHandler
-      virtual void handleDecryptedData( const gloox::TLSBase* /*base*/, const std::string& /*data*/ ) {}
+    // reimplemented from gloox::TLSHandler
+    virtual void handleDecryptedData(const gloox::TLSBase* /*base*/, const std::string& /*data*/) {}
 
-      // reimplemented from gloox::TLSHandler
-      virtual void handleHandshakeResult( const gloox::TLSBase* base, bool success, gloox::CertInfo &certinfo );
+    // reimplemented from gloox::TLSHandler
+    virtual void handleHandshakeResult(const gloox::TLSBase* base, bool success,
+                                       gloox::CertInfo& certinfo);
 
-    private:
-      enum State
-      {
-        TLSOffered,
-        TLSHandshake,
-        TLSEnabled,
-        TLSCanceled
-      };
+  private:
+    enum State
+    {
+      TLSOffered,
+      TLSHandshake,
+      TLSEnabled,
+      TLSCanceled
+    };
 
-      std::string m_key;
-      std::string m_cert;
-      State m_state;
-      CertificateProvider* m_cp;
-      gloox::ConnectionTLSServer* m_encryption;
-      bool m_required;
-
+    std::string m_key;
+    std::string m_cert;
+    State m_state;
+    CertificateProvider* m_cp;
+    gloox::ConnectionTLSServer* m_encryption; // observer; owned by StreamBase
+    bool m_required;
   };
 
-}
+} // namespace glooxd
 
 #endif // FEATURESTARTTLS_H__

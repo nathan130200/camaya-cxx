@@ -10,11 +10,12 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef CERTIFICATEPROVIDER_H__
 #define CERTIFICATEPROVIDER_H__
 
 #include "macros.h"
+
+#include <gloox/config.h>
 
 #ifdef HAVE_OPENSSL
 #include <openssl/ssl.h>
@@ -30,23 +31,22 @@ namespace glooxd
    */
   class GLOOXD_API CertificateProvider
   {
-    public:
-      /**
+  public:
+    /**
        * Virtual destructor.
        */
-      virtual ~CertificateProvider() {}
+    virtual ~CertificateProvider() {}
 
-      /**
+    /**
        *
        */
-      virtual const std::string handleCertificateRequest( const std::string& domain ) = 0;
+    virtual const std::string handleCertificateRequest(const std::string& domain) = 0;
 
-      /**
+    /**
        *
        */
-      virtual const std::string handleKeyRequest( const std::string& domain ) = 0;
-
+    virtual const std::string handleKeyRequest(const std::string& domain) = 0;
   };
-}
+} // namespace glooxd
 
 #endif // CERTIFICATEPROVIDER_H__

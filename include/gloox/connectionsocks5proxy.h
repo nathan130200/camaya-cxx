@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef CONNECTIONSOCKS5PROXY_H__
 #define CONNECTIONSOCKS5PROXY_H__
 
@@ -52,8 +51,8 @@ namespace gloox
    */
   class GLOOX_API ConnectionSOCKS5Proxy : public ConnectionBase, public ConnectionDataHandler
   {
-    public:
-      /**
+  public:
+    /**
        * Constructs a new ConnectionSOCKS5Proxy object.
        * @param connection A transport connection. It should be configured to connect to
        * the proxy host and port, @b not to the (XMPP) host. ConnectionSOCKS5Proxy will own the
@@ -67,10 +66,10 @@ namespace gloox
        * registerConnectionDataHandler(). This is not necessary if this object is
        * part of a 'connection chain', e.g. with ConnectionHTTPProxy.
        */
-      ConnectionSOCKS5Proxy( ConnectionBase* connection, const LogSink& logInstance,
-                             const std::string& server, int port = -1, bool ip = false );
+    ConnectionSOCKS5Proxy(ConnectionBase* connection, const LogSink& logInstance,
+                          const std::string& server, int port = -1, bool ip = false);
 
-      /**
+    /**
        * Constructs a new ConnectionSOCKS5Proxy object.
        * @param cdh A ConnectionDataHandler-derived object that will handle incoming data.
        * @param connection A transport connection. It should be configured to connect to
@@ -82,97 +81,104 @@ namespace gloox
        * The default of -1 means that SRV records will be used to find out about the actual host:port.
        * @param ip Indicates whether @c server is an IP address (true) or a host name (false).
        */
-      ConnectionSOCKS5Proxy( ConnectionDataHandler* cdh, ConnectionBase* connection,
-                             const LogSink& logInstance,
-                             const std::string& server, int port = -1, bool ip = false );
+    ConnectionSOCKS5Proxy(ConnectionDataHandler* cdh, ConnectionBase* connection,
+                          const LogSink& logInstance, const std::string& server, int port = -1,
+                          bool ip = false);
 
-      /**
+    /**
        * Virtual destructor
        */
-      virtual ~ConnectionSOCKS5Proxy();
+    virtual ~ConnectionSOCKS5Proxy();
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError connect();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError connect();
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError recv( int timeout = -1 );
+    // reimplemented from ConnectionBase
+    virtual ConnectionError recv(int timeout = -1);
 
-      // reimplemented from ConnectionBase
-      virtual bool send( const std::string& data );
+    // reimplemented from ConnectionBase
+    virtual bool send(const std::string& data);
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError receive();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError receive();
 
-      // reimplemented from ConnectionBase
-      virtual void disconnect();
+    // reimplemented from ConnectionBase
+    virtual void disconnect();
 
-      // reimplemented from ConnectionBase
-      virtual void cleanup();
+    // reimplemented from ConnectionBase
+    virtual void cleanup();
 
-      // reimplemented from ConnectionBase
-      virtual void getStatistics( long int &totalIn, long int &totalOut );
+    // reimplemented from ConnectionBase
+    virtual void getStatistics(long int& totalIn, long int& totalOut);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleReceivedData( const ConnectionBase* connection, const std::string& data );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleReceivedData(const ConnectionBase* connection, const std::string& data);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleConnect( const ConnectionBase* connection );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleConnect(const ConnectionBase* connection);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleDisconnect( const ConnectionBase* connection, ConnectionError reason );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleDisconnect(const ConnectionBase* connection, ConnectionError reason);
 
-      // reimplemented from ConnectionDataHandler
-      virtual ConnectionBase* newInstance() const;
+    // reimplemented from ConnectionDataHandler
+    virtual ConnectionBase* newInstance() const;
 
-      /**
+    /**
        * Sets the server to proxy to.
        * @param host The server hostname (IP address).
        * @param port The server port. The default of -1 means that SRV records will be used
        * to find out about the actual host:port.
        * @param ip Indicates whether @c host is an IP address (true) or a host name (false).
        */
-      void setServer( const std::string& host, int port = -1, bool ip = false )
-        { m_server = host; m_port = port; m_ip = ip; }
+    void setServer(const std::string& host, int port = -1, bool ip = false)
+    {
+      m_server = host;
+      m_port = port;
+      m_ip = ip;
+    }
 
-      /**
+    /**
        * Sets proxy authorization credentials.
        * @param user The user name to use for proxy authorization.
        * @param password The password to use for proxy authorization.
        */
-      void setProxyAuth( const std::string& user, const std::string& password )
-        { m_proxyUser = user; m_proxyPwd = password; }
+    void setProxyAuth(const std::string& user, const std::string& password)
+    {
+      m_proxyUser = user;
+      m_proxyPwd = password;
+    }
 
-      /**
+    /**
        * Sets the underlying transport connection. A possibly existing connection will be deleted.
        * @param connection The ConnectionBase to replace the current connection, if any.
        */
-      void setConnectionImpl( ConnectionBase* connection );
+    void setConnectionImpl(ConnectionBase* connection);
 
-   private:
-     enum Socks5State
-     {
-       S5StateDisconnected,
-       S5StateConnecting,
-       S5StateNegotiating,
-       S5StateAuthenticating,
-       S5StateConnected
-     };
+  private:
+    ConnectionSOCKS5Proxy(const ConnectionSOCKS5Proxy&) = delete;
+    enum Socks5State
+    {
+      S5StateDisconnected,
+      S5StateConnecting,
+      S5StateNegotiating,
+      S5StateAuthenticating,
+      S5StateConnected
+    };
 
-      ConnectionSOCKS5Proxy &operator=( const ConnectionSOCKS5Proxy& );
-      void negotiate();
+    ConnectionSOCKS5Proxy& operator=(const ConnectionSOCKS5Proxy&) = delete;
+    void negotiate();
 
-      ConnectionBase* m_connection;
-      const LogSink& m_logInstance;
+    ConnectionBase* m_connection;
+    const LogSink& m_logInstance;
 
-      Socks5State m_s5state;
+    Socks5State m_s5state;
 
-      std::string m_proxyUser;
-      std::string m_proxyPwd;
-      std::string m_proxyHandshakeBuffer;
-      bool m_ip;
-
+    std::string m_proxyUser;
+    std::string m_proxyPwd;
+    std::string m_proxyHandshakeBuffer;
+    bool m_ip;
   };
 
-}
+} // namespace gloox
 
 #endif // CONNECTIONSOCKS5PROXY_H__

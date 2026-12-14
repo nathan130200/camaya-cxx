@@ -48,10 +48,12 @@ namespace gloox
    * @since 1.0
    */
 
-  class GLOOX_API ConnectionTLS : public TLSHandler, public ConnectionBase, public ConnectionDataHandler
+  class GLOOX_API ConnectionTLS : public TLSHandler,
+                                  public ConnectionBase,
+                                  public ConnectionDataHandler
   {
-    public:
-      /**
+  public:
+    /**
        * Constructs a new ConnectionTLS object.
        * @param cdh The ConnectionDataHandler that will be notified of events from this connection
        * @param conn A transport connection. It should be configured to connect to
@@ -59,41 +61,44 @@ namespace gloox
        * ConnectionTLS will own the transport connection and delete it in its destructor.
        * @param log The log target. Obtain it from ClientBase::logInstance().
        */
-      ConnectionTLS( ConnectionDataHandler* cdh, ConnectionBase* conn, const LogSink& log );
+    ConnectionTLS(ConnectionDataHandler* cdh, ConnectionBase* conn, const LogSink& log);
 
-      /**
+    /**
        * Constructs a new ConnectionTLS object.
        * @param conn A transport connection. It should be configured to connect to
        * the server and port you wish to make the encrypted connection to.
        * ConnectionTLS will own the transport connection and delete it in its destructor.
        * @param log The log target. Obtain it from ClientBase::logInstance().
        */
-      ConnectionTLS( ConnectionBase* conn, const LogSink& log );
+    ConnectionTLS(ConnectionBase* conn, const LogSink& log);
 
-      /**
+    /**
        * Virtual Destructor.
        */
-      virtual ~ConnectionTLS();
+    virtual ~ConnectionTLS();
 
-      /**
+    /**
        * Use this function to set a number of trusted root CA certificates which shall be
        * used to verify a servers certificate.
        * @param cacerts A list of absolute paths to CA root certificate files in PEM format.
        * @note This function is a wrapper for TLSBase::setCACerts().
        */
-      void setCACerts( const StringList& cacerts )
-      {
-        m_cacerts = cacerts;
-      }
+    void setCACerts(const StringList& cacerts)
+    {
+      m_cacerts = cacerts;
+    }
 
-      /**
+    /**
        * This function is used to retrieve certificate and connection info of a encrypted connection.
        * @return Certificate information.
        * @note This funcztion is a wrapper around TLSBase::fetchTLSInfo().
        */
-      const CertInfo& fetchTLSInfo() const { return m_certInfo; }
+    const CertInfo& fetchTLSInfo() const
+    {
+      return m_certInfo;
+    }
 
-      /**
+    /**
        * Use this function to set the user's certificate and private key. The certificate will
        * be presented to the server upon request and can be used for SASL EXTERNAL authentication.
        * The user's certificate file should be a bundle of more than one certificate in PEM format.
@@ -105,20 +110,20 @@ namespace gloox
        * @param clientCerts A path to a certificate bundle in PEM format.
        * @note This function is a wrapper around TLSBase::setClientCert().
        */
-      void setClientCert( const std::string& clientKey, const std::string& clientCerts )
-      {
-        m_clientKey = clientKey;
-        m_clientCerts = clientCerts;
-      }
+    void setClientCert(const std::string& clientKey, const std::string& clientCerts)
+    {
+      m_clientKey = clientKey;
+      m_clientCerts = clientCerts;
+    }
 
-      /**
+    /**
        * Sets the transport connection.
        * @param connection The transport connection to use. A potentially previously set connection
        * will be deleted.
        */
-      void setConnectionImpl( ConnectionBase* connection );
+    void setConnectionImpl(ConnectionBase* connection);
 
-      /**
+    /**
        * Registers an TLSHandler derived object. Only the handleHandshakeResult()
        * function will be used after a handshake took place.
        * You can review certificate info there.
@@ -126,75 +131,78 @@ namespace gloox
        * @note If no handler is set, ConnectionTLS will accept
        * any certificate and continue with the connection.
        */
-      void registerTLSHandler( TLSHandler* th ) { m_tlsHandler = th; }
+    void registerTLSHandler(TLSHandler* th)
+    {
+      m_tlsHandler = th;
+    }
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError connect();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError connect();
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError recv( int timeout = -1 );
+    // reimplemented from ConnectionBase
+    virtual ConnectionError recv(int timeout = -1);
 
-      // reimplemented from ConnectionBase
-      virtual bool send( const std::string& data );
+    // reimplemented from ConnectionBase
+    virtual bool send(const std::string& data);
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError receive();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError receive();
 
-      // reimplemented from ConnectionBase
-      virtual void disconnect();
+    // reimplemented from ConnectionBase
+    virtual void disconnect();
 
-      // reimplemented from ConnectionBase
-      virtual void cleanup();
+    // reimplemented from ConnectionBase
+    virtual void cleanup();
 
-      // reimplemented from ConnectionBase
-      virtual void getStatistics( long int& totalIn, long int& totalOut );
+    // reimplemented from ConnectionBase
+    virtual void getStatistics(long int& totalIn, long int& totalOut);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleReceivedData( const ConnectionBase* connection, const std::string& data );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleReceivedData(const ConnectionBase* connection, const std::string& data);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleConnect( const ConnectionBase* connection );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleConnect(const ConnectionBase* connection);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleDisconnect( const ConnectionBase* connection, ConnectionError reason );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleDisconnect(const ConnectionBase* connection, ConnectionError reason);
 
-      // reimplemented from ConnectionDataHandler
-      virtual ConnectionBase* newInstance() const;
+    // reimplemented from ConnectionDataHandler
+    virtual ConnectionBase* newInstance() const;
 
-      // reimplemented from TLSHandler
-      virtual void handleEncryptedData( const TLSBase*, const std::string& data );
+    // reimplemented from TLSHandler
+    virtual void handleEncryptedData(const TLSBase*, const std::string& data);
 
-      // reimplemented from TLSHandler
-      virtual void handleDecryptedData( const TLSBase*, const std::string& data );
+    // reimplemented from TLSHandler
+    virtual void handleDecryptedData(const TLSBase*, const std::string& data);
 
-      // reimplemented from TLSHandler
-      virtual void handleHandshakeResult( const TLSBase* base, bool success, CertInfo& certinfo );
+    // reimplemented from TLSHandler
+    virtual void handleHandshakeResult(const TLSBase* base, bool success, CertInfo& certinfo);
 
-    protected:
-      /**
+  protected:
+    /**
        * Returns a TLS object (client). Reimplement to change the
        * type of the object.
        * @return A TLS object.
        */
-      virtual TLSBase* getTLSBase( TLSHandler* th, const std::string server )
-      {
-        return new TLSDefault( th, server, TLSDefault::VerifyingClient );
-      }
+    virtual TLSBase* getTLSBase(TLSHandler* th, const std::string server)
+    {
+      return new TLSDefault(th, server, TLSDefault::VerifyingClient);
+    }
 
-      ConnectionBase* m_connection;
-      TLSBase* m_tls;
-      TLSHandler* m_tlsHandler;
-      CertInfo m_certInfo;
-      const LogSink& m_log;
-      StringList m_cacerts;
-      std::string m_clientCerts;
-      std::string m_clientKey;
+    ConnectionBase* m_connection;
+    TLSBase* m_tls;
+    TLSHandler* m_tlsHandler;
+    CertInfo m_certInfo;
+    const LogSink& m_log;
+    StringList m_cacerts;
+    std::string m_clientCerts;
+    std::string m_clientKey;
 
-    private:
-      ConnectionTLS& operator=( const ConnectionTLS& );
-
+  private:
+    ConnectionTLS(const ConnectionTLS&) = delete;
+    ConnectionTLS& operator=(const ConnectionTLS&) = delete;
   };
 
-}
+} // namespace gloox
 
 #endif // CONNECTIONTLS_H__

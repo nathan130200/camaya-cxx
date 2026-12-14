@@ -32,9 +32,8 @@
 namespace glooxd
 {
 
-  SM::SM(Router &_router, ConfigManager &cm, const gloox::LogSink &_logInstance,
-         RosterProvider *rp, bool threading,
-         const gloox::JID &_name)
+  SM::SM(Router& _router, ConfigManager& cm, const gloox::LogSink& _logInstance, RosterProvider* rp,
+         bool threading, const gloox::JID& _name)
       : ComponentBase(_router, cm, _name, _logInstance), m_rosterProvider(rp),
         m_threading(threading)
   {
@@ -44,36 +43,35 @@ namespace glooxd
   {
     gloox::util::clearList(m_plugins);
     gloox::util::clearList(m_queue);
-    SessionList::iterator it = m_sessions.begin();
-    for (; it != m_sessions.end(); ++it)
-    {
-      delete (*it).second.presence;
-      (*it).second.presence = 0;
-    }
   }
 
   void SM::run()
   {
-    if (!m_threading && !m_queue.size())
-      return;
-
     do
     {
-      m_queueSemaphore.wait();
-      gloox::Tag *t = m_queue.front();
-      m_queueMutex.lock();
-      m_queue.pop_front();
-      m_queueMutex.unlock();
-      handleTag(t);
+      if (m_threading)
+        m_queueSemaphore.wait();
+      else if (!m_queueSemaphore.trywait())
+        return;
+
+      gloox::Tag* tag = nullptr;
+      {
+        gloox::util::MutexGuard lock(m_queueMutex);
+        if (m_queue.empty())
+          continue;
+        tag = m_queue.front();
+        m_queue.pop_front();
+      }
+      handleTag(tag);
     } while (m_threading);
   }
 
-  bool SM::createSession(gloox::JID &jid, const std::string &id)
+  bool SM::createSession(gloox::JID& jid, const std::string& id)
   {
     if (jid.username().empty() || jid.server().empty())
     {
-      m_logInstance.dbg(gloox::LogAreaUser,
-                        "Cannot create session for " + jid.full() + ". Need a username and server.");
+      m_logInstance.dbg(gloox::LogAreaUser, "Cannot create session for " + jid.full() +
+                                                ". Need a username and server.");
       return false;
     }
 
@@ -82,7 +80,7 @@ namespace glooxd
       gloox::SHA sha;
       sha.feed(id);
       sha.feed(jid.full());
-      sha.feed(gloox::util::long2string(time(0)));
+      sha.feed(std::to_string(time(nullptr)));
       jid.setResource(sha.hex());
     }
 
@@ -92,14 +90,14 @@ namespace glooxd
     {
       const std::string tid = (*it).second.id;
       m_sessionMutex.unlock();
-      m_logInstance.dbg(gloox::LogAreaUser,
-                        "Session for " + jid.full() + " already "
-                                                      "exists. Replacing by new session.");
-      gloox::Tag *d = new gloox::Tag("disconnect");
+      m_logInstance.dbg(gloox::LogAreaUser, "Session for " + jid.full() +
+                                                " already "
+                                                "exists. Replacing by new session.");
+      gloox::Tag* d = new gloox::Tag("disconnect");
       d->setXmlns(XMLNS_GLOOXD);
-      gloox::Tag *c = new gloox::Tag(d, "conflict");
+      gloox::Tag* c = new gloox::Tag(d, "conflict");
       c->setXmlns(gloox::XMLNS_XMPP_STREAM);
-      gloox::Tag *t = new gloox::Tag(c, "text", "conflicting resource connected.");
+      gloox::Tag* t = new gloox::Tag(c, "text", "conflicting resource connected.");
       t->setXmlns(gloox::XMLNS_XMPP_STREAM);
       t->addAttribute("xml:lang", "en");
       gloox::JID j(jid);
@@ -111,15 +109,14 @@ namespace glooxd
 
     Session s;
     s.id = id;
-    s.presence = 0;
-    m_sessions.insert(std::make_pair(jid.full(), s));
+    s.presence.reset();
+    m_sessions.insert_or_assign(jid.full(), std::move(s));
     m_sessionMutex.unlock();
-    m_logInstance.dbg(gloox::LogAreaUser,
-                      "Created session for " + jid.full() + ", id: " + id);
+    m_logInstance.dbg(gloox::LogAreaUser, "Created session for " + jid.full() + ", id: " + id);
     return true;
   }
 
-  const SM::SessionList SM::findSessions(const gloox::JID &jid)
+  const SM::SessionList SM::findSessions(const gloox::JID& jid)
   {
     SessionList sl;
     m_sessionMutex.lock();
@@ -135,7 +132,7 @@ namespace glooxd
     return sl;
   }
 
-  bool SM::removeSession(const std::string &jid)
+  bool SM::removeSession(const std::string& jid)
   {
 #ifdef DEBUG
     printf("--------------------removing sessions for client instance %s\n", jid.c_str());
@@ -144,7 +141,6 @@ namespace glooxd
     SessionList::iterator it = m_sessions.find(jid);
     if (it != m_sessions.end())
     {
-      delete (*it).second.presence;
       m_sessions.erase(it);
       return true;
     }
@@ -152,25 +148,25 @@ namespace glooxd
     return false;
   }
 
-  void SM::dispatchPresence(const gloox::Tag *pres)
+  void SM::dispatchPresence(const gloox::Tag* pres)
   {
     if (!m_rosterProvider || !pres)
       return;
 
-    const gloox::JID &from(pres->findAttribute("from"));
+    const gloox::JID& from(pres->findAttribute("from"));
 
 #ifdef DEBUG
     printf("dispatching presence for %s\n", from.full().c_str());
 #endif
 
     bool first = false;
-    SessionList::iterator itsl = m_sessions.find(from.full());
-    if (itsl != m_sessions.end())
     {
-      first = !((*itsl).second.presence);
+      gloox::util::MutexGuard lock(m_sessionMutex);
+      const auto session = m_sessions.find(from.full());
+      first = session != m_sessions.end() && !session->second.presence;
     }
 
-    const Roster &rm = m_rosterProvider->getRoster(from.bare());
+    const Roster& rm = m_rosterProvider->getRoster(from.bare());
     Roster::const_iterator it = rm.begin();
     for (; it != rm.end(); ++it)
     {
@@ -181,12 +177,12 @@ namespace glooxd
       if (cl.size())
       {
 #ifdef DEBUG
-        printf(" found %ld\n", cl.size());
+        printf(" found %zu\n", cl.size());
 #endif
         SessionList::const_iterator its = cl.begin();
         for (; its != cl.end(); ++its)
         {
-          gloox::Tag *p = 0;
+          gloox::Tag* p = 0;
           if ((*it).second == gloox::S10nBoth || (*it).second == gloox::S10nFrom)
           { // send own presence to contact
             p = pres->clone();
@@ -196,7 +192,8 @@ namespace glooxd
             p->addAttribute("to", (*its).first);
             m_router.handleIncomingTag(p);
           }
-          if (first && (*its).second.presence && ((*it).second == gloox::S10nBoth || (*it).second == gloox::S10nTo))
+          if (first && (*its).second.presence &&
+              ((*it).second == gloox::S10nBoth || (*it).second == gloox::S10nTo))
           { // send contact presence to self, if not already known
             p = (*its).second.presence->clone();
 #ifdef DEBUG
@@ -213,14 +210,14 @@ namespace glooxd
 #endif
     }
 
-    if (itsl != m_sessions.end())
-    {
-      delete (*itsl).second.presence;
-      (*itsl).second.presence = pres->clone();
-    }
+    std::shared_ptr<const gloox::Tag> presence(pres->clone());
+    gloox::util::MutexGuard lock(m_sessionMutex);
+    const auto session = m_sessions.find(from.full());
+    if (session != m_sessions.end())
+      session->second.presence = std::move(presence);
   }
 
-  bool SM::dispatchMessage(const gloox::Tag *msg)
+  bool SM::dispatchMessage(const gloox::Tag* msg)
   {
     if (!msg)
       return false;
@@ -230,7 +227,7 @@ namespace glooxd
     SessionList::const_iterator it = sl.begin();
     for (; it != sl.end(); ++it)
     {
-      gloox::Tag *m = msg->clone();
+      gloox::Tag* m = msg->clone();
       m->addAttribute("to", (*it).first);
       m_router.handleIncomingTag(m);
     }
@@ -241,7 +238,7 @@ namespace glooxd
     return true;
   }
 
-  void SM::handleIncomingTag(gloox::Tag *tag)
+  void SM::handleIncomingTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -252,7 +249,7 @@ namespace glooxd
     m_queueSemaphore.post();
   }
 
-  void SM::handleTag(gloox::Tag *tag)
+  void SM::handleTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -260,21 +257,20 @@ namespace glooxd
     // basic sanity checking
     if (!tag->name().compare("iq") && (!tag->hasAttribute("id") || !tag->hasAttribute("type")))
     {
-      gloox::Tag *e = returnError(tag, gloox::StanzaErrorBadRequest, gloox::StanzaErrorTypeModify);
+      gloox::Tag* e = returnError(tag, gloox::StanzaErrorBadRequest, gloox::StanzaErrorTypeModify);
       m_router.handleIncomingTag(e);
       delete tag;
       return;
     }
 
-    m_logInstance.dbg(gloox::LogAreaUser,
-                      tag->xml());
+    m_logInstance.dbg(gloox::LogAreaUser, tag->xml());
 
     bool handled = false;
     PluginList::const_iterator it = m_plugins.begin();
     for (; it != m_plugins.end(); ++it)
     {
-      const std::string &xpath = (*it)->filterString();
-      const gloox::Tag *x = tag->findTag(xpath);
+      const std::string& xpath = (*it)->filterString();
+      const gloox::Tag* x = tag->findTag(xpath);
       if (x && (*it)->handleTag(x))
       {
         handled = true;
@@ -285,16 +281,17 @@ namespace glooxd
     if (!handled)
     {
 #ifdef DEBUG
-      printf("!_____________!!!!!!!!!!!!______returningError for id: %s\n", tag->findAttribute("id").c_str());
+      printf("!_____________!!!!!!!!!!!!______returningError for id: %s\n",
+             tag->findAttribute("id").c_str());
 #endif
-      gloox::Tag *t = returnError(tag);
+      gloox::Tag* t = returnError(tag);
       m_router.handleIncomingTag(t);
     }
 
     delete tag;
   }
 
-  void SM::handleDomainAdded(const std::string &domain)
+  void SM::handleDomainAdded(const std::string& domain)
   {
     if (domain.empty())
       return;
@@ -302,7 +299,7 @@ namespace glooxd
     m_router.registerDomain(this, domain, false);
   }
 
-  void SM::handleDomainRemoved(const std::string &domain)
+  void SM::handleDomainRemoved(const std::string& domain)
   {
     if (domain.empty())
       return;
@@ -316,6 +313,7 @@ namespace glooxd
     m_queueMutex.lock();
     m_queue.push_back(0);
     m_queueMutex.unlock();
+    m_queueSemaphore.post();
   }
 
-}
+} // namespace glooxd

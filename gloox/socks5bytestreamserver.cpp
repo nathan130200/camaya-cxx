@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #include "socks5bytestreamserver.h"
 #include "mutexguard.h"
 #include "util.h"
@@ -18,43 +17,44 @@
 namespace gloox
 {
 
-  SOCKS5BytestreamServer::SOCKS5BytestreamServer( const LogSink& logInstance, int port,
-                                                  const std::string& ip )
-    : m_tcpServer( 0 ), m_logInstance( logInstance ), m_ip( ip ), m_port( port )
+  SOCKS5BytestreamServer::SOCKS5BytestreamServer(const LogSink& logInstance, int port,
+                                                 const std::string& ip)
+      : m_tcpServer(0), m_logInstance(logInstance), m_ip(ip), m_port(port)
   {
-    m_tcpServer = new ConnectionTCPServer( this, m_logInstance, m_ip, m_port );
+    m_tcpServer = new ConnectionTCPServer(this, m_logInstance, m_ip, m_port);
   }
 
   SOCKS5BytestreamServer::~SOCKS5BytestreamServer()
   {
-    if( m_tcpServer )
+    if (m_tcpServer)
       delete m_tcpServer;
     m_tcpServer = 0;
 
     m_mutex.lock();
     ConnectionMap::const_iterator it = m_connections.begin();
-    for( ; it != m_connections.end(); ++it )
+    for (; it != m_connections.end(); ++it)
       delete (*it).first;
     m_connections.clear();
-    util::clearList( m_oldConnections );
+    util::clearList(m_oldConnections);
     m_mutex.unlock();
   }
 
   ConnectionError SOCKS5BytestreamServer::listen()
   {
-    if( m_tcpServer )
+    if (m_tcpServer)
       return m_tcpServer->connect();
 
     return ConnNotConnected;
   }
 
-  ConnectionError SOCKS5BytestreamServer::recv( int timeout )
+  ConnectionError SOCKS5BytestreamServer::recv(int timeout)
   {
-    if( !m_tcpServer )
+    util::MutexGuard receiveLock(m_mutex);
+    if (!m_tcpServer)
       return ConnNotConnected;
 
-    ConnectionError ce = m_tcpServer->recv( timeout );
-    if( ce != ConnNoError )
+    ConnectionError ce = m_tcpServer->recv(timeout);
+    if (ce != ConnNoError)
       return ce;
 
     // First take a snapshot of our connections, and then iterate the snapshot
@@ -63,18 +63,18 @@ namespace gloox
     ConnectionMap connectionsSnapshot;
 
     m_mutex.lock();
-    connectionsSnapshot.insert( m_connections.begin(), m_connections.end() );
+    connectionsSnapshot.insert(m_connections.begin(), m_connections.end());
     m_mutex.unlock();
 
     ConnectionMap::const_iterator it = connectionsSnapshot.begin();
-    for( ; it != connectionsSnapshot.end(); ++it )
+    for (; it != connectionsSnapshot.end(); ++it)
     {
-      (*it).first->recv( timeout );
+      (*it).first->recv(timeout);
     }
     connectionsSnapshot.clear();
 
     m_mutex.lock();
-    util::clearList( m_oldConnections );
+    util::clearList(m_oldConnections);
     m_mutex.unlock();
 
     return ConnNoError;
@@ -82,7 +82,7 @@ namespace gloox
 
   void SOCKS5BytestreamServer::stop()
   {
-    if( m_tcpServer )
+    if (m_tcpServer)
     {
       m_tcpServer->disconnect();
       m_tcpServer->cleanup();
@@ -91,7 +91,7 @@ namespace gloox
 
   int SOCKS5BytestreamServer::localPort() const
   {
-    if( m_tcpServer )
+    if (m_tcpServer)
       return m_tcpServer->localPort();
 
     return m_port;
@@ -99,24 +99,24 @@ namespace gloox
 
   const std::string SOCKS5BytestreamServer::localInterface() const
   {
-    if( m_tcpServer )
+    if (m_tcpServer)
       return m_tcpServer->localInterface();
 
     return m_ip;
   }
 
-  ConnectionBase* SOCKS5BytestreamServer::getConnection( const std::string& hash )
+  ConnectionBase* SOCKS5BytestreamServer::getConnection(const std::string& hash)
   {
-    util::MutexGuard mg( m_mutex );
+    util::MutexGuard mg(m_mutex);
 
     ConnectionMap::iterator it = m_connections.begin();
-    for( ; it != m_connections.end(); ++it )
+    for (; it != m_connections.end(); ++it)
     {
-      if( (*it).second.hash == hash )
+      if ((*it).second.hash == hash)
       {
         ConnectionBase* conn = (*it).first;
-        conn->registerConnectionDataHandler( 0 );
-        m_connections.erase( it );
+        conn->registerConnectionDataHandler(0);
+        m_connections.erase(it);
         return conn;
       }
     }
@@ -124,21 +124,24 @@ namespace gloox
     return 0;
   }
 
-  void SOCKS5BytestreamServer::registerHash( const std::string& hash )
+  void SOCKS5BytestreamServer::registerHash(const std::string& hash)
   {
-    util::MutexGuard mg( m_mutex );
-    m_hashes.push_back( hash );
+    util::MutexGuard mg(m_mutex);
+    m_hashes.push_back(hash);
   }
 
-  void SOCKS5BytestreamServer::removeHash( const std::string& hash )
+  void SOCKS5BytestreamServer::removeHash(const std::string& hash)
   {
-    util::MutexGuard mg( m_mutex );
-    m_hashes.remove( hash );
+    util::MutexGuard mg(m_mutex);
+    m_hashes.remove(hash);
   }
 
-  void SOCKS5BytestreamServer::handleIncomingConnection( ConnectionBase* /*server*/, ConnectionBase* connection )
+  void SOCKS5BytestreamServer::handleIncomingConnection(ConnectionBase* /*server*/,
+                                                        ConnectionBase* connection)
   {
-    connection->registerConnectionDataHandler( this );
+    if (!connection)
+      return;
+    connection->registerConnectionDataHandler(this);
     ConnectionInfo ci;
     ci.state = StateUnnegotiated;
 
@@ -147,100 +150,96 @@ namespace gloox
     m_mutex.unlock();
   }
 
-  void SOCKS5BytestreamServer::handleReceivedData( const ConnectionBase* connection,
-                                                   const std::string& data )
+  void SOCKS5BytestreamServer::handleReceivedData(const ConnectionBase* connection,
+                                                  const std::string& data)
   {
-    m_mutex.lock();
-    ConnectionMap::iterator it = m_connections.find( const_cast<ConnectionBase*>( connection ) );
-    if( it == m_connections.end() )
-    {
-      m_mutex.unlock();
+    util::MutexGuard lock(m_mutex);
+    ConnectionMap::iterator it = m_connections.find(const_cast<ConnectionBase*>(connection));
+    if (it == m_connections.end())
       return;
-    }
-    m_mutex.unlock();
 
-    switch( (*it).second.state )
+    switch ((*it).second.state)
     {
-      case StateDisconnected:
-        (*it).first->disconnect();
-        break;
-      case StateUnnegotiated:
-      {
-        char c[2];
-        c[0] = 0x05;
-        c[1] = static_cast<char>( 0xFF );
-        (*it).second.state = StateDisconnected;
+    case StateDisconnected:
+      (*it).first->disconnect();
+      break;
+    case StateUnnegotiated:
+    {
+      char c[2];
+      c[0] = 0x05;
+      c[1] = static_cast<char>(0xFF);
+      (*it).second.state = StateDisconnected;
 
-        if( data.length() >= 3 && data[0] == 0x05 )
+      if (data.length() >= 3 && data[0] == 0x05)
+      {
+        unsigned int sz = (data.length() - 2 < static_cast<unsigned int>(data[1]))
+                              ? static_cast<unsigned int>(data.length() - 2)
+                              : static_cast<unsigned int>(data[1]);
+        for (unsigned int i = 2; i < sz + 2; ++i)
         {
-          unsigned int sz = ( data.length() - 2 < static_cast<unsigned int>( data[1] ) )
-                              ? static_cast<unsigned int>( data.length() - 2 )
-                              : static_cast<unsigned int>( data[1] );
-          for( unsigned int i = 2; i < sz + 2; ++i )
+          if (data[i] == 0x00)
           {
-            if( data[i] == 0x00 )
-            {
-              c[1] = 0x00;
-              (*it).second.state = StateAuthAccepted;
-              break;
-            }
+            c[1] = 0x00;
+            (*it).second.state = StateAuthAccepted;
+            break;
           }
         }
-        (*it).first->send( std::string( c, 2 ) );
-        break;
       }
-      case StateAuthmethodAccepted:
-        // place to implement any future auth support
-        break;
-      case StateAuthAccepted:
+      (*it).first->send(std::string(c, 2));
+      break;
+    }
+    case StateAuthmethodAccepted:
+      // place to implement any future auth support
+      break;
+    case StateAuthAccepted:
+    {
+      std::string reply = data;
+      if (reply.length() < 2)
+        reply.resize(2);
+
+      reply[0] = 0x05;
+      reply[1] = 0x01; // general SOCKS server failure
+      (*it).second.state = StateDisconnected;
+
+      if (data.length() == 47 && data[0] == 0x05 && data[1] == 0x01 && data[2] == 0x00 &&
+          data[3] == 0x03 && data[4] == 0x28 && data[45] == 0x00 && data[46] == 0x00)
       {
-        std::string reply = data;
-        if( reply.length() < 2 )
-          reply.resize( 2 );
+        const std::string hash = data.substr(5, 40);
 
-        reply[0] = 0x05;
-        reply[1] = 0x01; // general SOCKS server failure
-        (*it).second.state = StateDisconnected;
+        m_mutex.lock();
+        HashMap::const_iterator ith = m_hashes.begin();
+        for (; ith != m_hashes.end() && (*ith) != hash; ++ith)
+          ;
 
-        if( data.length() == 47 && data[0] == 0x05 && data[1] == 0x01 && data[2] == 0x00
-            && data[3] == 0x03 && data[4] == 0x28 && data[45] == 0x00 && data[46] == 0x00 )
+        if (ith != m_hashes.end())
         {
-          const std::string hash = data.substr( 5, 40 );
-
-          m_mutex.lock();
-          HashMap::const_iterator ith = m_hashes.begin();
-          for( ; ith != m_hashes.end() && (*ith) != hash; ++ith )
-            ;
-
-          if( ith != m_hashes.end() )
-          {
-            reply[1] = 0x00;
-            (*it).second.hash = hash;
-            (*it).second.state = StateDestinationAccepted;
-          }
-          m_mutex.unlock();
+          reply[1] = 0x00;
+          (*it).second.hash = hash;
+          (*it).second.state = StateDestinationAccepted;
         }
-        (*it).first->send( reply );
-        break;
+        m_mutex.unlock();
       }
-      case StateDestinationAccepted:
-      case StateActive:
-        // should not happen
-        break;
+      (*it).first->send(reply);
+      break;
+    }
+    case StateDestinationAccepted:
+    case StateActive:
+      // should not happen
+      break;
     }
   }
 
-  void SOCKS5BytestreamServer::handleConnect( const ConnectionBase* /*connection*/ )
+  void SOCKS5BytestreamServer::handleConnect(const ConnectionBase* /*connection*/)
   {
     // should never happen, TCP connection is already established
   }
 
-  void SOCKS5BytestreamServer::handleDisconnect( const ConnectionBase* connection,
-                                                       ConnectionError /*reason*/ )
+  void SOCKS5BytestreamServer::handleDisconnect(const ConnectionBase* connection,
+                                                ConnectionError /*reason*/)
   {
-    util::MutexGuard mg( m_mutex );
-    m_connections.erase( const_cast<ConnectionBase*>( connection ) );
-    m_oldConnections.push_back( connection );
+    util::MutexGuard mg(m_mutex);
+    if (m_connections.erase(const_cast<ConnectionBase*>(connection)))
+      m_oldConnections.push_back(connection);
   }
 
-}
+} // namespace gloox

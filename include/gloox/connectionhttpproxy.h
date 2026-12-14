@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef CONNECTIONHTTPPROXY_H__
 #define CONNECTIONHTTPPROXY_H__
 
@@ -52,8 +51,8 @@ namespace gloox
    */
   class GLOOX_API ConnectionHTTPProxy : public ConnectionBase, public ConnectionDataHandler
   {
-    public:
-      /**
+  public:
+    /**
        * Constructs a new ConnectionHTTPProxy object.
        * @param connection A transport connection. It should be configured to connect to
        * the proxy host and port, @b not to the XMPP host. ConnectionHTTPProxy will own the
@@ -66,10 +65,10 @@ namespace gloox
        * registerConnectionDataHandler(). This is not necessary if this object is
        * part of a 'connection chain', e.g. with ConnectionSOCKS5Proxy.
        */
-      ConnectionHTTPProxy( ConnectionBase* connection, const LogSink& logInstance,
-                           const std::string& server, int port = -1 );
+    ConnectionHTTPProxy(ConnectionBase* connection, const LogSink& logInstance,
+                        const std::string& server, int port = -1);
 
-      /**
+    /**
        * Constructs a new ConnectionHTTPProxy object.
        * @param cdh An ConnectionDataHandler-derived object that will handle incoming data.
        * @param connection A transport connection. It should be configured to connect to
@@ -80,92 +79,100 @@ namespace gloox
        * @param port The port to connect to. This is the XMPP server's port, @b not the proxy's.
        * The default of -1 means that SRV records will be used to find out about the actual host:port.
        */
-      ConnectionHTTPProxy( ConnectionDataHandler* cdh, ConnectionBase* connection,
-                           const LogSink& logInstance,
-                           const std::string& server, int port = -1 );
+    ConnectionHTTPProxy(ConnectionDataHandler* cdh, ConnectionBase* connection,
+                        const LogSink& logInstance, const std::string& server, int port = -1);
 
-      /**
+    /**
        * Virtual destructor
        */
-      virtual ~ConnectionHTTPProxy();
+    virtual ~ConnectionHTTPProxy();
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError connect();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError connect();
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError recv( int timeout = -1 );
+    // reimplemented from ConnectionBase
+    virtual ConnectionError recv(int timeout = -1);
 
-      // reimplemented from ConnectionBase
-      virtual bool send( const std::string& data );
+    // reimplemented from ConnectionBase
+    virtual bool send(const std::string& data);
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError receive();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError receive();
 
-      // reimplemented from ConnectionBase
-      virtual void disconnect();
+    // reimplemented from ConnectionBase
+    virtual void disconnect();
 
-      // reimplemented from ConnectionBase
-      virtual void cleanup();
+    // reimplemented from ConnectionBase
+    virtual void cleanup();
 
-      // reimplemented from ConnectionBase
-      virtual void getStatistics( long int &totalIn, long int &totalOut );
+    // reimplemented from ConnectionBase
+    virtual void getStatistics(long int& totalIn, long int& totalOut);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleReceivedData( const ConnectionBase* connection, const std::string& data );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleReceivedData(const ConnectionBase* connection, const std::string& data);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleConnect( const ConnectionBase* connection );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleConnect(const ConnectionBase* connection);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleDisconnect( const ConnectionBase* connection, ConnectionError reason );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleDisconnect(const ConnectionBase* connection, ConnectionError reason);
 
-      // reimplemented from ConnectionDataHandler
-      virtual ConnectionBase* newInstance() const;
+    // reimplemented from ConnectionDataHandler
+    virtual ConnectionBase* newInstance() const;
 
-      /**
+    /**
        * Sets the XMPP server to proxy to.
        * @param host The XMPP server hostname (IP address).
        * @param port The XMPP server port. The default of -1 means that SRV records will be used
        * to find out about the actual host:port.
        */
-      void setServer( const std::string& host, int port = -1 )
-        { m_server = host; m_port = port; }
+    void setServer(const std::string& host, int port = -1)
+    {
+      m_server = host;
+      m_port = port;
+    }
 
-      /**
+    /**
        * Sets proxy authorization credentials.
        * @param user The user name to use for proxy authorization.
        * @param password The password to use for proxy authorization.
        */
-      void setProxyAuth( const std::string& user, const std::string& password )
-        { m_proxyUser = user; m_proxyPwd = password; }
+    void setProxyAuth(const std::string& user, const std::string& password)
+    {
+      m_proxyUser = user;
+      m_proxyPwd = password;
+    }
 
-      /**
+    /**
        * Sets the underlying transport connection. A possibly existing connection will be deleted.
        * @param connection The ConnectionBase to replace the current connection, if any.
        */
-      void setConnectionImpl( ConnectionBase* connection );
+    void setConnectionImpl(ConnectionBase* connection);
 
-      /**
+    /**
        * Switches usage of HTTP/1.1 on or off.
        * @param http11 Set this to @b true to connect through a HTTP/1.1-only proxy, or @b false
        * to use HTTP/1.0. Defaults to HTTP/1.0 which should work with 99.9% of proxies.
        */
-      void setHTTP11( bool http11 ) { m_http11 = http11; }
+    void setHTTP11(bool http11)
+    {
+      m_http11 = http11;
+    }
 
-   private:
-      ConnectionHTTPProxy &operator=( const ConnectionHTTPProxy& );
+  private:
+    ConnectionHTTPProxy(const ConnectionHTTPProxy&) = delete;
+    ConnectionHTTPProxy& operator=(const ConnectionHTTPProxy&) = delete;
 
-      ConnectionBase* m_connection;
-      const LogSink& m_logInstance;
+    ConnectionBase* m_connection;
+    const LogSink& m_logInstance;
 
-      std::string m_proxyUser;
-      std::string m_proxyPwd;
-      std::string m_proxyHandshakeBuffer;
+    std::string m_proxyUser;
+    std::string m_proxyPwd;
+    std::string m_proxyHandshakeBuffer;
 
-      bool m_http11;
-
+    bool m_http11;
   };
 
-}
+} // namespace gloox
 
 #endif // CONNECTIONHTTPPROXY_H__

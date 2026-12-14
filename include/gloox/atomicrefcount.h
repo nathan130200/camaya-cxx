@@ -10,12 +10,11 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef ATOMICREFCOUNT_H__
 #define ATOMICREFCOUNT_H__
 
 #include "macros.h"
-#include "mutex.h"
+#include <atomic>
 
 namespace gloox
 {
@@ -33,43 +32,38 @@ namespace gloox
      */
     class GLOOX_API AtomicRefCount
     {
-      public:
-        /**
+    public:
+      /**
          * Contructs a new atomic reference count.
          */
-        AtomicRefCount();
+      AtomicRefCount();
 
-        /**
+      /**
          * Increments the reference count, and returns the new value.
          * @return The new value.
          */
-        int increment();
+      int increment();
 
-        /**
+      /**
          * Decrements the reference count, and returns the new value.
          * @return The new value.
          */
-        int decrement();
+      int decrement();
 
-        /**
+      /**
          * Resets the reference count to zero.
          * @since 1.0.4
          */
-        void reset();
-        
+      void reset();
+
     private:
-        AtomicRefCount& operator=( const AtomicRefCount& );
+      AtomicRefCount& operator=(const AtomicRefCount&);
 
-        volatile int m_count;
-
-        // The mutex is only used if a native function is unavailable.
-        Mutex m_lock;
-
+      std::atomic<int> m_count;
     };
 
-  }
+  } // namespace util
 
-}
+} // namespace gloox
 
 #endif // ATOMICREFCOUNT_H__
-

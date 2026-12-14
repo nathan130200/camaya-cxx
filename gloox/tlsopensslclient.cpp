@@ -10,8 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
-
 #include "tlsopensslclient.h"
 
 #ifdef HAVE_OPENSSL
@@ -19,23 +17,19 @@
 namespace gloox
 {
 
-  OpenSSLClient::OpenSSLClient( TLSHandler* th, const std::string& server )
-    : OpenSSLBase( th, server )
+  OpenSSLClient::OpenSSLClient(TLSHandler* th, const std::string& server) : OpenSSLBase(th, server)
   {
   }
 
-  OpenSSLClient::~OpenSSLClient()
-  {
-  }
+  OpenSSLClient::~OpenSSLClient() {}
 
   bool OpenSSLClient::setType()
   {
-    m_ctx = SSL_CTX_new( SSLv23_client_method() );
-    if( !m_ctx )
+    m_ctx = SSL_CTX_new(TLS_client_method());
+    if (!m_ctx)
       return false;
 
-    SSL_CTX_set_options( m_ctx, SSL_OP_NO_SSLv3 );
-
+    SSL_CTX_set_options(m_ctx, SSL_OP_NO_SSLv3);
     return true;
   }
 
@@ -46,25 +40,30 @@ namespace gloox
 
   const std::string OpenSSLClient::channelBinding() const
   {
+    if (!m_ssl || !m_secure)
+      return EmptyString;
 
-    if( SSL_version( m_ssl ) == TLS1_3_VERSION )
+    if (SSL_version(m_ssl) == TLS1_3_VERSION)
     {
-      unsigned char buf[32];
-      const char* const label = "EXPORTER-Channel-Binding";
-      SSL_export_keying_material( m_ssl, buf, 32, label, strlen( label ), { 0 }, 1, 0 );
-      return std::string( reinterpret_cast<char* const>( buf ), 32 );
+      unsigned char buffer[32] = {};
+      const char label[] = "EXPORTER-Channel-Binding";
+      if (SSL_export_keying_material(m_ssl, buffer, sizeof(buffer), label, sizeof(label) - 1,
+                                     nullptr, 0, 0) != 1)
+        return EmptyString;
+      return std::string(reinterpret_cast<char*>(buffer), sizeof(buffer));
     }
-    else
-    {
-      unsigned char* buf[128];
-      long res = SSL_get_finished( m_ssl, buf, 128 );
-      return std::string( reinterpret_cast<char*>( buf ), res );
-    }
+
+    unsigned char buffer[128] = {};
+    const size_t length = SSL_get_finished(m_ssl, buffer, sizeof(buffer));
+    if (length > sizeof(buffer))
+      return EmptyString;
+    return std::string(reinterpret_cast<char*>(buffer), length);
   }
 
   const std::string OpenSSLClient::channelBindingType() const
   {
-    if( SSL_version( m_ssl ) == TLS1_3_VERSION ) {
+    if (m_ssl && SSL_version(m_ssl) == TLS1_3_VERSION)
+    {
       return "tls-exporter";
     }
     else
@@ -75,9 +74,9 @@ namespace gloox
 
   int OpenSSLClient::handshakeFunction()
   {
-    return SSL_connect( m_ssl );
+    return SSL_connect(m_ssl);
   }
 
-}
+} // namespace gloox
 
 #endif // HAVE_OPENSSL

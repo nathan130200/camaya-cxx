@@ -23,27 +23,26 @@
 namespace glooxd
 {
 
-  FeatureSTARTTLS::FeatureSTARTTLS(bool required,
-                                   CertificateProvider *cp)
-      : m_state(TLSCanceled), m_cp(cp),
-        m_encryption(0), m_required(required)
+  FeatureSTARTTLS::FeatureSTARTTLS(bool required, CertificateProvider* cp)
+      : m_state(TLSCanceled), m_cp(cp), m_encryption(0), m_required(required)
   {
   }
 
   FeatureSTARTTLS::~FeatureSTARTTLS()
   {
-    delete m_encryption;
+    if (m_encryption)
+      m_encryption->registerTLSHandler(0);
   }
 
-  const std::string &FeatureSTARTTLS::filterString() const
+  const std::string& FeatureSTARTTLS::filterString() const
   {
     static const std::string filter = "/starttls[@xmlns='" + gloox::XMLNS_STREAM_TLS + "']";
     return filter;
   }
 
-  gloox::Tag *FeatureSTARTTLS::tag(int state, const std::string & /*domain*/)
+  gloox::Tag* FeatureSTARTTLS::tag(int state, const std::string& /*domain*/)
   {
-    gloox::Tag *t = 0;
+    gloox::Tag* t = 0;
 
     if (m_state == TLSCanceled && !(state & (StateTLS | StateAuthentication)))
     {
@@ -67,8 +66,7 @@ namespace glooxd
         m_state = TLSOffered;
       }
       else if (m_required)
-        m_parent->disconnect(gloox::ConnStreamError,
-                             gloox::StreamErrorInternalServerError);
+        m_parent->disconnect(gloox::ConnStreamError, gloox::StreamErrorInternalServerError);
       else if (!m_required)
         m_parent->finishStreamFeature(StateTLS);
     }
@@ -76,25 +74,27 @@ namespace glooxd
     return t;
   }
 
-  void FeatureSTARTTLS::handleTag(gloox::Tag *_tag)
+  void FeatureSTARTTLS::handleTag(gloox::Tag* _tag)
   {
     if (!_tag || _tag->xmlns() != gloox::XMLNS_STREAM_TLS)
       return;
 
-    const std::string &name = _tag->name();
+    const std::string& name = _tag->name();
 
     if (name == "starttls" && m_state == TLSOffered)
     {
-      gloox::Tag *p = new gloox::Tag("proceed");
+      gloox::Tag* p = new gloox::Tag("proceed");
       p->setXmlns(gloox::XMLNS_STREAM_TLS);
       m_parent->send(p);
 
-      m_encryption = new gloox::ConnectionTLSServer(m_parent, m_parent->connection(), m_parent->logInstance());
+      m_encryption =
+          new gloox::ConnectionTLSServer(m_parent, m_parent->connection(), m_parent->logInstance());
       m_encryption->registerTLSHandler(this);
       m_encryption->setClientCert(m_key, m_cert);
-      m_encryption->connect();
       m_parent->finishStreamFeature(StateTLS, m_encryption);
       m_state = TLSHandshake;
+      if (m_encryption->connect() != gloox::ConnNoError)
+        m_parent->disconnect(gloox::ConnTlsFailed);
     }
     else if (name == "failure")
     {
@@ -103,15 +103,15 @@ namespace glooxd
     }
   }
 
-  void FeatureSTARTTLS::handleHandshakeResult(const gloox::TLSBase * /*base*/,
-                                              bool success, gloox::CertInfo &certinfo)
+  void FeatureSTARTTLS::handleHandshakeResult(const gloox::TLSBase* /*base*/, bool success,
+                                              gloox::CertInfo& certinfo)
   {
 #ifdef DEBUG
     printf("handshake result: %d\n", success);
 #endif
 
-    m_encryption->registerTLSHandler(0);
-
+    if (m_encryption)
+      m_encryption->registerTLSHandler(0);
     m_encryption = 0;
 
     if (success)
@@ -134,4 +134,4 @@ namespace glooxd
     }
   }
 
-}
+} // namespace glooxd

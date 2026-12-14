@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #include "configmanager.h"
 #include "c2s.h"
 #include "glooxd.h"
@@ -26,193 +25,211 @@
 #include <gloox/util.h>
 
 #include <cstdio>
+#include <iterator>
 
 namespace glooxd
 {
 
-  Router::Router( ConfigManager& cm, const gloox::LogSink& logInstance, bool threading )
-    : m_cm( cm ), m_logInstance( logInstance ), m_threading( threading )
+  Router::Router(ConfigManager& cm, const gloox::LogSink& logInstance, bool threading)
+      : m_cm(cm), m_logInstance(logInstance), m_threading(threading)
   {
-    m_cm.registerConfigHandler( this );
+    m_cm.registerConfigHandler(this);
   }
 
   Router::~Router()
   {
-    gloox::util::clearList( m_queue );
+    m_cm.removeConfigHandler(this);
+    gloox::util::clearList(m_queue);
   }
 
   void Router::run()
   {
-    if( !m_threading && !m_queue.size() )
-      return;
-
     do
     {
-      m_queueSemaphore.wait();
-      gloox::Tag* t = m_queue.front();
-      m_queueMutex.lock();
-      m_queue.pop_front();
-      m_queueMutex.unlock();
-      handleTag( t );
-    } while( m_threading );
+      if (m_threading)
+        m_queueSemaphore.wait();
+      else if (!m_queueSemaphore.trywait())
+        return;
+
+      gloox::Tag* tag = nullptr;
+      {
+        gloox::util::MutexGuard lock(m_queueMutex);
+        if (m_queue.empty())
+          continue;
+        tag = m_queue.front();
+        m_queue.pop_front();
+      }
+      handleTag(tag);
+    } while (m_threading);
   }
 
   void Router::handleShutdown()
   {
     m_threading = false;
     m_queueMutex.lock();
-    m_queue.push_back( 0 );
+    m_queue.push_back(0);
     m_queueMutex.unlock();
+    m_queueSemaphore.post();
   }
 
-  void Router::registerDomain( TagHandler* th, const std::string& domain, bool node )
+  void Router::registerDomain(TagHandler* th, const std::string& domain, bool node)
   {
-    if( node )
+    if (node)
     {
-      m_logInstance.dbg( gloox::LogAreaUser,
-                         "Registered target for " + domain + ", for user traffic" );
-      gloox::util::MutexGuard mg(m_userRoutingMutex );
-      m_userRouting.insert( std::make_pair( domain, th ) );
+      m_logInstance.dbg(gloox::LogAreaUser,
+                        "Registered target for " + domain + ", for user traffic");
+      gloox::util::MutexGuard mg(m_userRoutingMutex);
+      m_userRouting.insert(std::make_pair(domain, th));
     }
     else
     {
-      m_logInstance.dbg( gloox::LogAreaUser,
-                         "Registered target for " + domain + ", for domain traffic" );
-      gloox::util::MutexGuard mg(m_domainRoutingMutex );
-      m_domainRouting.insert( std::make_pair( domain, th ) );
+      m_logInstance.dbg(gloox::LogAreaUser,
+                        "Registered target for " + domain + ", for domain traffic");
+      gloox::util::MutexGuard mg(m_domainRoutingMutex);
+      m_domainRouting.insert(std::make_pair(domain, th));
     }
   }
 
-  bool Router::isLocal( const std::string& /*domain*/ )
+  bool Router::isLocal(const std::string& /*domain*/)
   {
     // FIXME check with DomainManager!
     return true;
   }
 
-  void Router::removeDomain( TagHandler* /*th*/, const std::string& domain, bool node )
+  void Router::removeDomain(TagHandler* th, const std::string& domain, bool node)
   {
-    if( node )
+    if (node)
     {
-      gloox::util::MutexGuard mg(m_userRoutingMutex );
-      RoutingTable::iterator it = m_userRouting.find( domain );
-      if( it !=m_userRouting.end() )
+      gloox::util::MutexGuard mg(m_userRoutingMutex);
+      RoutingTable::iterator it = m_userRouting.find(domain);
+      if (it != m_userRouting.end() && it->second == th)
       {
-        m_userRouting.erase( it );
-        m_logInstance.dbg( gloox::LogAreaUser,
-                           "Removed target for " + domain + ", for user traffic" );
+        m_userRouting.erase(it);
+        m_logInstance.dbg(gloox::LogAreaUser,
+                          "Removed target for " + domain + ", for user traffic");
       }
     }
     else
     {
-      gloox::util::MutexGuard mg(m_domainRoutingMutex );
-      RoutingTable::iterator it = m_domainRouting.find( domain );
-      if( it != m_domainRouting.end() )
+      gloox::util::MutexGuard mg(m_domainRoutingMutex);
+      RoutingTable::iterator it = m_domainRouting.find(domain);
+      if (it != m_domainRouting.end() && it->second == th)
       {
-        m_domainRouting.erase( it );
-        m_logInstance.dbg( gloox::LogAreaUser,
-                           "Removed target for " + domain + ", for domain traffic" );
+        m_domainRouting.erase(it);
+        m_logInstance.dbg(gloox::LogAreaUser,
+                          "Removed target for " + domain + ", for domain traffic");
       }
     }
   }
 
-  void Router::handleIncomingTag( gloox::Tag* tag )
+  void Router::removeHandler(TagHandler* handler)
   {
-    if( !tag )
+    gloox::util::MutexGuard domainLock(m_domainRoutingMutex);
+    gloox::util::MutexGuard userLock(m_userRoutingMutex);
+    for (auto it = m_domainRouting.begin(); it != m_domainRouting.end();)
+      it = it->second == handler ? m_domainRouting.erase(it) : std::next(it);
+    for (auto it = m_userRouting.begin(); it != m_userRouting.end();)
+      it = it->second == handler ? m_userRouting.erase(it) : std::next(it);
+  }
+
+  void Router::handleIncomingTag(gloox::Tag* tag)
+  {
+    if (!tag)
       return;
 
     m_queueMutex.lock();
-    m_queue.push_back( tag );
+    m_queue.push_back(tag);
     m_queueMutex.unlock();
     m_queueSemaphore.post();
   }
 
-  void Router::handleTag( gloox::Tag* tag )
+  void Router::handleTag(gloox::Tag* tag)
   {
-    if( !tag )
+    if (!tag)
       return;
 
 #ifdef DEBUG
-    printf( "!!!!!Router::handleTag(): %s\n", tag->xml().c_str() );
+    printf("!!!!!Router::handleTag(): %s\n", tag->xml().c_str());
 #endif
-    const gloox::JID to( tag->findAttribute( "to" ) );
+    const gloox::JID to(tag->findAttribute("to"));
 
-    if( !to )
-      routeBySender( tag );
-    else if( isLocal( to.server() ) )
-      routeByReceipient( tag );
+    if (!to)
+      routeBySender(tag);
+    else if (isLocal(to.server()))
+      routeByReceipient(tag);
     else
     {
-      gloox::Tag* t = returnError( tag, gloox::StanzaErrorRemoteServerNotFound );
-      handleIncomingTag( t );
+      gloox::Tag* t = returnError(tag, gloox::StanzaErrorRemoteServerNotFound);
+      handleIncomingTag(t);
       delete tag;
     }
   }
 
-  void Router::routeBySender( gloox::Tag* tag )
+  void Router::routeBySender(gloox::Tag* tag)
   {
-    if( !tag )
+    if (!tag)
       return;
 #ifdef DEBUG
-    printf( "!!!!!Router::routeBySender(): %s\n", tag->xml().c_str() );
+    printf("!!!!!Router::routeBySender(): %s\n", tag->xml().c_str());
 #endif
 
-    const gloox::JID from( tag->findAttribute( "from" ) );
+    const gloox::JID from(tag->findAttribute("from"));
 
-    gloox::util::MutexGuard mg( m_domainRoutingMutex );
-    RoutingTable::const_iterator it = m_domainRouting.find( from.server() );
-    if( it == m_domainRouting.end() )
+    gloox::util::MutexGuard mg(m_domainRoutingMutex);
+    RoutingTable::const_iterator it = m_domainRouting.find(from.server());
+    if (it == m_domainRouting.end())
     {
       delete tag;
       return;
     }
 
 #ifdef DEBUG
-    printf( "!!!!!found domain destination by 'from'\n" );
+    printf("!!!!!found domain destination by 'from'\n");
 #endif
-    (*it).second->handleIncomingTag( tag );
+    (*it).second->handleIncomingTag(tag);
   }
 
-  void Router::routeByReceipient( gloox::Tag* tag )
+  void Router::routeByReceipient(gloox::Tag* tag)
   {
-    if( !tag )
+    if (!tag)
       return;
 
 #ifdef DEBUG
-    printf( "!!!!!Router::routeByReceipient(): %s\n", tag->xml().c_str() );
+    printf("!!!!!Router::routeByReceipient(): %s\n", tag->xml().c_str());
 #endif
-    const gloox::JID to( tag->findAttribute( "to" ) );
-//     const std::string& name = tag->name();
+    const gloox::JID to(tag->findAttribute("to"));
+    //     const std::string& name = tag->name();
 
-    if( to.username().empty() || to.resource().empty() )
+    if (to.username().empty() || to.resource().empty())
     {
-      gloox::util::MutexGuard mg( m_domainRoutingMutex );
-      RoutingTable::const_iterator it = m_domainRouting.find( to.server() );
-      if( it != m_domainRouting.end() )
+      gloox::util::MutexGuard mg(m_domainRoutingMutex);
+      RoutingTable::const_iterator it = m_domainRouting.find(to.server());
+      if (it != m_domainRouting.end())
       {
 #ifdef DEBUG
-        printf( "!!!!!found domain destination by 'to'\n" );
+        printf("!!!!!found domain destination by 'to'\n");
 #endif
-        (*it).second->handleIncomingTag( tag );
+        (*it).second->handleIncomingTag(tag);
         return;
       }
     }
     else
     {
-      gloox::util::MutexGuard mg( m_userRoutingMutex );
-      RoutingTable::const_iterator it = m_userRouting.find( to.server() );
-      if( it != m_userRouting.end() )
+      gloox::util::MutexGuard mg(m_userRoutingMutex);
+      RoutingTable::const_iterator it = m_userRouting.find(to.server());
+      if (it != m_userRouting.end())
       {
 #ifdef DEBUG
-        printf( "!!!!!found user destination by 'to'\n" );
+        printf("!!!!!found user destination by 'to'\n");
 #endif
-        (*it).second->handleOutgoingTag( tag );
+        (*it).second->handleOutgoingTag(tag);
         return;
       }
     }
 
-    gloox::Tag* t = returnError( tag, gloox::StanzaErrorRemoteServerNotFound );
-    handleIncomingTag( t );
+    gloox::Tag* t = returnError(tag, gloox::StanzaErrorRemoteServerNotFound);
+    handleIncomingTag(t);
     delete tag;
   }
 
-}
+} // namespace glooxd

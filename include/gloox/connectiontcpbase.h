@@ -10,12 +10,12 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef CONNECTIONTCPBASE_H__
 #define CONNECTIONTCPBASE_H__
 
 #include "gloox.h"
 #include "connectionbase.h"
+#include "sockettypes.h"
 #include "logsink.h"
 #include "mutex.h"
 
@@ -43,8 +43,8 @@ namespace gloox
    */
   class GLOOX_API ConnectionTCPBase : public ConnectionBase
   {
-    public:
-      /**
+  public:
+    /**
        * Constructs a new ConnectionTCPBase object.
        * @param logInstance The log target. Obtain it from ClientBase::logInstance().
        * @param server A server to connect to.
@@ -54,9 +54,9 @@ namespace gloox
        * registerConnectionDataHandler(). This is not necessary if this object is
        * part of a 'connection chain', e.g. with ConnectionHTTPProxy.
        */
-      ConnectionTCPBase( const LogSink& logInstance, const std::string& server, int port = -1 );
+    ConnectionTCPBase(const LogSink& logInstance, const std::string& server, int port = -1);
 
-      /**
+    /**
        * Constructs a new ConnectionTCPBase object.
        * @param cdh An ConnectionDataHandler-derived object that will handle incoming data.
        * @param logInstance The log target. Obtain it from ClientBase::logInstance().
@@ -64,75 +64,82 @@ namespace gloox
        * @param port The port to connect to. The default of -1 means that SRV records will be used
        * to find out about the actual host:port.
        */
-      ConnectionTCPBase( ConnectionDataHandler* cdh, const LogSink& logInstance,
-                         const std::string& server, int port = -1 );
+    ConnectionTCPBase(ConnectionDataHandler* cdh, const LogSink& logInstance,
+                      const std::string& server, int port = -1);
 
-      /**
+    /**
        * Virtual destructor
        */
-      virtual ~ConnectionTCPBase();
+    virtual ~ConnectionTCPBase();
 
-      // reimplemented from ConnectionBase
-      virtual bool send( const std::string& data );
+    // reimplemented from ConnectionBase
+    virtual bool send(const std::string& data);
 
-      // reimplemented from ConnectionBase
-      virtual ConnectionError receive();
+    // reimplemented from ConnectionBase
+    virtual ConnectionError receive();
 
-      // reimplemented from ConnectionBase
-      virtual void disconnect();
+    // reimplemented from ConnectionBase
+    virtual void disconnect();
 
-      // reimplemented from ConnectionBase
-      virtual void cleanup();
+    // reimplemented from ConnectionBase
+    virtual void cleanup();
 
-      // reimplemented from ConnectionBase
-      virtual void getStatistics( long int &totalIn, long int &totalOut );
+    // reimplemented from ConnectionBase
+    virtual void getStatistics(long int& totalIn, long int& totalOut);
 
-      /**
+    /**
        * Gives access to the raw socket of this connection. Use it wisely. You can
        * select()/poll() it and use ConnectionTCPBase::recv( -1 ) to fetch the data.
        * @return The socket of the active connection, or -1 if no connection is established.
        */
-      int socket() const { return m_socket; }
+    SocketHandle socket() const
+    {
+      return m_socket;
+    }
 
-      /**
+    /**
        * This function allows to set an existing socket with an established
        * connection to use in this connection. You will still need to call connect() in order to
        * negotiate the XMPP stream. You should not set a new socket after having called connect().
        * @param socket The existing socket.
        */
-      void setSocket( int socket ) { m_cancel = false; m_state = StateConnected; m_socket = socket; }
+    void setSocket(SocketHandle socket)
+    {
+      m_cancel = false;
+      m_state = StateConnected;
+      m_socket = socket;
+    }
 
-      /**
+    /**
        * Returns the local port.
        * @return The local port.
        */
-      virtual int localPort() const;
+    virtual int localPort() const;
 
-      /**
+    /**
        * Returns the locally bound IP address.
        * @return The locally bound IP address.
        */
-      virtual const std::string localInterface() const;
+    virtual const std::string localInterface() const;
 
-    protected:
-      ConnectionTCPBase& operator=( const ConnectionTCPBase& );
-      void init( const std::string& server, int port );
-      bool dataAvailable( int timeout = -1 );
-      void cancel();
+  protected:
+    ConnectionTCPBase& operator=(const ConnectionTCPBase&);
+    void init(const std::string& server, int port);
+    bool dataAvailable(int timeout = -1);
+    void cancel();
 
-      const LogSink& m_logInstance;
-      util::Mutex m_sendMutex;
-      util::Mutex m_recvMutex;
+    const LogSink& m_logInstance;
+    util::Mutex m_sendMutex;
+    util::Mutex m_recvMutex;
 
-      char* m_buf;
-      int m_socket;
-      long int m_totalBytesIn;
-      long int m_totalBytesOut;
-      const int m_bufsize;
-      bool m_cancel;
-
+    char* m_buf;
+    SocketHandle m_socket;
+    long int m_totalBytesIn;
+    long int m_totalBytesOut;
+    const int m_bufsize;
+    bool m_cancel;
   };
 
-}
+} // namespace gloox
 
 #endif // CONNECTIONTCPBASE_H__

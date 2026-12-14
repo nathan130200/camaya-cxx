@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef C2S_H__
 #define C2S_H__
 
@@ -24,13 +23,14 @@
 
 #include <string>
 #include <list>
+#include <atomic>
 
 namespace gloox
 {
   class ConnectionBase;
   class ConnectionTCPServer;
   class JID;
-}
+} // namespace gloox
 
 namespace glooxd
 {
@@ -54,8 +54,8 @@ namespace glooxd
 
     friend class StreamBase;
 
-    public:
-      /**
+  public:
+    /**
        * Instantiates a new C2S object.
        * @param router The local Router.
        * @param cm The local ConfigManager.
@@ -66,23 +66,21 @@ namespace glooxd
        * @param name An internal name by which this c2s is known.
        * Default: c2s.
        */
-      C2S( Router& router, ConfigManager& cm, const gloox::LogSink& logInstance,
-           SM& sm, bool threading = false,
-           const gloox::JID& name = gloox::JID( "c2s." + GLOOXD_DOMAIN )
-         );
+    C2S(Router& router, ConfigManager& cm, const gloox::LogSink& logInstance, SM& sm,
+        bool threading = false, const gloox::JID& name = gloox::JID("c2s." + GLOOXD_DOMAIN));
 
-      /**
+    /**
        * Virtual destructor.
        */
-      virtual ~C2S();
+    virtual ~C2S();
 
-      /**
+    /**
        * Starts processing incoming events. Blocks if the @p threading
        * parameter to the constructor is @b true.
        */
-      void run();
+    void run();
 
-      /**
+    /**
        * Registers a new StreamFeature derived object. A copy
        * will be used by any new client connections.
        * @param feature A new stream feature.
@@ -90,20 +88,23 @@ namespace glooxd
        * derived classes of StreamFeature. These include at least:
        * STARTTLS, SASL Auth (PLAIN only), Stream Compression, IQ Bind, IQ Session.
        */
-      void registerStreamFeature( StreamFeature* feature )
-      {
-        m_features.push_back( feature );
-      }
+    void registerStreamFeature(StreamFeature* feature)
+    {
+      m_features.push_back(feature);
+    }
 
-      /**
+    /**
        * Enables or disables a set of rules that enforce strict XMPP. Currently, only a
        * version='1.0' stream attribute is required if this is enabled. Enabled by default.
        * @param enable @b True to enable, @b false to disable strict XMPP.
        * @since 0.3
        */
-      void setStrictXMPP( bool enable ) { m_strictXMPP = enable; }
+    void setStrictXMPP(bool enable)
+    {
+      m_strictXMPP = enable;
+    }
 
-      /**
+    /**
        * Whether to send a <recipient-unavailable /> error response
        * if an IQ stanza is sent to a recipient that is not available.
        * @param value true to respond to IQ stanzas with recipient-unavailable
@@ -113,97 +114,94 @@ namespace glooxd
        * disable this.
        * @since 0.3
        */
-      void setSupportRecipientUnavailable( bool value )
-      {
-        m_supportRecipientUnavailable = value;
-      }
+    void setSupportRecipientUnavailable(bool value)
+    {
+      m_supportRecipientUnavailable = value;
+    }
 
-      /**
+    /**
        * Whether to send a <recipient-unavailable /> error response
        * if an IQ stanza is sent to a recipient that is not available.
        * @return true if we respond to IQ stanzas with recipient-unavailable
        * as appropriate, or false if we ignore such IQ stanzas.
        * @since 0.3
        */
-      bool supportRecipientUnavailable() const
-      {
-        return m_supportRecipientUnavailable;
-      }
+    bool supportRecipientUnavailable() const
+    {
+      return m_supportRecipientUnavailable;
+    }
 
-      // reimplemented from gloox::ConnectionHandler
-      virtual void handleIncomingConnection( gloox::ConnectionBase* server,
-                                             gloox::ConnectionBase* connection );
+    // reimplemented from gloox::ConnectionHandler
+    virtual void handleIncomingConnection(gloox::ConnectionBase* server,
+                                          gloox::ConnectionBase* connection);
 
-      // reimplemented from TagHandler
-      virtual void handleIncomingTag( gloox::Tag* tag );
+    // reimplemented from TagHandler
+    virtual void handleIncomingTag(gloox::Tag* tag);
 
-      // reimplemented from TagHandler
-      virtual void handleOutgoingTag( gloox::Tag* tag );
+    // reimplemented from TagHandler
+    virtual void handleOutgoingTag(gloox::Tag* tag);
 
-      // reimplemented from ConfigHandler
-      virtual bool handleC2SInterfaceAdded( const std::string& interface,
-                                            int port );
+    // reimplemented from ConfigHandler
+    virtual bool handleC2SInterfaceAdded(const std::string& interface, int port);
 
-      // reimplemented from ConfigHandler
-      virtual bool handleC2SInterfaceRemoved( const std::string& interface,
-                                              int port );
-      // reimplemented from ConfigHandler
-      virtual void handleDomainAdded( const std::string& domain );
+    // reimplemented from ConfigHandler
+    virtual bool handleC2SInterfaceRemoved(const std::string& interface, int port);
+    // reimplemented from ConfigHandler
+    virtual void handleDomainAdded(const std::string& domain);
 
-      // reimplemented from ConfigHandler
-      virtual void handleDomainRemoved( const std::string& domain );
+    // reimplemented from ConfigHandler
+    virtual void handleDomainRemoved(const std::string& domain);
 
-      // reimplemented from ConfigHandler
-      virtual void handleShutdown();
+    // reimplemented from ConfigHandler
+    virtual void handleShutdown();
 
-    private:
-      /**
+  private:
+    /**
        * This function is used to notify C2S of the disconnect of a
        * client.
        * @param client The StreamBase instance that got disconnected.
        */
-      void disconnect( StreamBase* client );
+    void disconnect(StreamBase* client);
 
-      /**
+    /**
        * Use this periodically to receive data from the underlying client connections.
        * @param The timeout to use for select in microseconds. Default of -1 means blocking.
        * @return The state of the connection.
        */
-      gloox::ConnectionError recv( int timeout = -1 );
+    gloox::ConnectionError recv(int timeout = -1);
 
-      /**
+    /**
        * Use this function to put the C2S into 'receive mode', i.e. this function returns only
        * when the connection is terminated.
        * @return Returns a value indicating the disconnect reason.
        */
-      gloox::ConnectionError receive();
+    gloox::ConnectionError receive();
 
-      void handleTag( gloox::Tag* tag );
+    void handleTag(gloox::Tag* tag);
 
-      typedef std::list<gloox::ConnectionTCPServer*> ServerList;
-      typedef std::list<StreamBase*> StreamBaseList;
+    typedef std::list<gloox::ConnectionTCPServer*> ServerList;
+    typedef std::list<StreamBase*> StreamBaseList;
 
-      ServerList m_servers;
-      StreamBaseList m_clients;
-      StreamBaseList m_obsoleteClients;
-      FeatureList m_features;
+    ServerList m_servers;
+    StreamBaseList m_clients;
+    StreamBaseList m_obsoleteClients;
+    FeatureList m_features;
 
-      gloox::util::Mutex m_clientMutex;
-      gloox::util::Mutex m_obsoleteClientMutex;
-      gloox::util::Mutex m_serverMutex;
+    gloox::util::Mutex m_clientMutex;
+    gloox::util::Mutex m_obsoleteClientMutex;
+    gloox::util::Mutex m_serverMutex;
 
-      SM& m_sm;
+    SM& m_sm;
 
-      gloox::TagList m_queue;
-      glooxd::util::Semaphore m_queueSemaphore;
-      gloox::util::Mutex m_queueMutex;
+    gloox::TagList m_queue;
+    glooxd::util::Semaphore m_queueSemaphore;
+    gloox::util::Mutex m_queueMutex;
 
-      volatile bool m_threading;
-      bool m_strictXMPP;
-      bool m_running;
-      bool m_supportRecipientUnavailable;
-
+    std::atomic<bool> m_threading;
+    bool m_strictXMPP;
+    std::atomic<bool> m_running;
+    bool m_supportRecipientUnavailable;
   };
-}
+} // namespace glooxd
 
 #endif // C2S_H__

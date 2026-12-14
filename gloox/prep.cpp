@@ -15,8 +15,8 @@
 #include "config.h"
 
 #ifdef HAVE_LIBIDN
-# include <stringprep.h>
-# include <idna.h>
+#include <stringprep.h>
+#include <idna.h>
 #endif
 
 #include <cstdlib>
@@ -41,94 +41,97 @@ namespace gloox
      * @param profile The Stringprep profile to apply.
      * @return Returns @b true if prepping was successful, @b false otherwise.
      */
-    static bool prepare( const std::string& s, std::string& out, const Stringprep_profile* profile )
+    static bool prepare(const std::string& s, std::string& out, const Stringprep_profile* profile)
     {
-      if( s.empty() || s.length() > JID_PORTION_SIZE )
+      if (s.empty() || s.length() > JID_PORTION_SIZE)
         return false;
 
-      char* p = static_cast<char*>( calloc( JID_PORTION_SIZE, sizeof( char ) ) );
-      strncpy( p, s.c_str(), s.length() );
-      int rc = stringprep( p, JID_PORTION_SIZE, static_cast<Stringprep_profile_flags>( 0 ), profile );
-      if( rc == STRINGPREP_OK )
+      char* p = static_cast<char*>(calloc(JID_PORTION_SIZE + 1, sizeof(char)));
+      if (!p)
+        return false;
+      strncpy(p, s.c_str(), s.length());
+      int rc = stringprep(p, JID_PORTION_SIZE, static_cast<Stringprep_profile_flags>(0), profile);
+      if (rc == STRINGPREP_OK)
         out = p;
-      free( p );
+      free(p);
       return rc == STRINGPREP_OK;
     }
 #endif
 
-    bool nodeprep( const std::string& node, std::string& out )
+    bool nodeprep(const std::string& node, std::string& out)
     {
 #ifdef HAVE_LIBIDN
-      return prepare( node, out, stringprep_xmpp_nodeprep );
+      return prepare(node, out, stringprep_xmpp_nodeprep);
 #else
-      if( node.length() > JID_PORTION_SIZE )
+      if (node.length() > JID_PORTION_SIZE)
         return false;
       out = node;
       return true;
 #endif
     }
 
-    bool nameprep( const std::string& domain, std::string& out )
+    bool nameprep(const std::string& domain, std::string& out)
     {
 #ifdef HAVE_LIBIDN
-      return prepare( domain, out, stringprep_nameprep );
+      return prepare(domain, out, stringprep_nameprep);
 #else
-      if( domain.length() > JID_PORTION_SIZE )
+      if (domain.length() > JID_PORTION_SIZE)
         return false;
       out = domain;
       return true;
 #endif
     }
 
-    bool resourceprep( const std::string& resource, std::string& out )
+    bool resourceprep(const std::string& resource, std::string& out)
     {
 #ifdef HAVE_LIBIDN
-      return prepare( resource, out, stringprep_xmpp_resourceprep );
+      return prepare(resource, out, stringprep_xmpp_resourceprep);
 #else
-      if( resource.length() > JID_PORTION_SIZE )
+      if (resource.length() > JID_PORTION_SIZE)
         return false;
       out = resource;
       return true;
 #endif
     }
 
-    bool saslprep( const std::string& input, std::string& out )
+    bool saslprep(const std::string& input, std::string& out)
     {
-      #ifdef HAVE_LIBIDN
-      return prepare( input, out, stringprep_saslprep );
-      #else
-      if( input.length() > JID_PORTION_SIZE )
+#ifdef HAVE_LIBIDN
+      return prepare(input, out, stringprep_saslprep);
+#else
+      if (input.length() > JID_PORTION_SIZE)
         return false;
       out = input;
       return true;
-      #endif
+#endif
     }
 
-    bool idna( const std::string& domain, std::string& out )
+    bool idna(const std::string& domain, std::string& out)
     {
 #ifdef HAVE_LIBIDN
-      if( domain.empty() || domain.length() > JID_PORTION_SIZE )
+      if (domain.empty() || domain.length() > JID_PORTION_SIZE)
         return false;
 
       char* prepped;
-      int rc = idna_to_ascii_8z( domain.c_str(), &prepped, static_cast<Idna_flags>( IDNA_USE_STD3_ASCII_RULES ) );
-      if( rc == IDNA_SUCCESS )
+      int rc = idna_to_ascii_8z(domain.c_str(), &prepped,
+                                static_cast<Idna_flags>(IDNA_USE_STD3_ASCII_RULES));
+      if (rc == IDNA_SUCCESS)
       {
         out = prepped;
-        free( prepped );
+        free(prepped);
         return true;
       }
-      if( rc != IDNA_MALLOC_ERROR )
-        free( prepped );
+      if (rc != IDNA_MALLOC_ERROR)
+        free(prepped);
       return false;
 #else
-      if( domain.length() > JID_PORTION_SIZE )
+      if (domain.length() > JID_PORTION_SIZE)
         return false;
       out = domain;
       return true;
 #endif
     }
 
-  }
+  } // namespace prep
 
-}
+} // namespace gloox

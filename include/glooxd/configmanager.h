@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef CONFIGMANAGER_H__
 #define CONFIGMANAGER_H__
 
@@ -41,31 +40,33 @@ namespace glooxd
    */
   class GLOOXD_API ConfigManager
   {
-    public:
-      /**
+  public:
+    /**
        * Constructor.
        * @param _logInstance The LogSink to use.
        */
-      ConfigManager( const gloox::LogSink& _logInstance );
+    ConfigManager(const gloox::LogSink& _logInstance);
 
-      /**
+    /**
        * Virtual destructor.
        */
-      virtual ~ConfigManager();
+    virtual ~ConfigManager();
 
-      /**
+    /**
        * Registers a new ConfigHandler.
        * @param ch A new ConfigHandler.
        */
-      void registerConfigHandler( ConfigHandler* ch );
+    void registerConfigHandler(ConfigHandler* ch);
+    void removeConfigHandler(ConfigHandler* ch);
 
-      /**
+    /**
        * Registers a new ServerEventHandler.
        * @param ch A new ConfigHandler.
        */
-      void registerServerEventHandler( ServerEventHandler* seh );
+    void registerServerEventHandler(ServerEventHandler* seh);
+    void removeServerEventHandler(ServerEventHandler* seh);
 
-      /**
+    /**
        * Use this function to add a domain to a previously added
        * interface. That is, use addC2SInterface() first, the
        * bindDomain() (using the same interface/port).
@@ -74,59 +75,58 @@ namespace glooxd
        * local interfaces.
        * @param port A local port to listen on. Default: 5222
        */
-      void bindDomain( const std::string& domain, const std::string& interface = gloox::EmptyString,
-                      unsigned short port = 5222 );
+    void bindDomain(const std::string& domain, const std::string& interface = gloox::EmptyString,
+                    unsigned short port = 5222);
 
-      /**
+    /**
        * Use this function to remove a domain from the given interface.
        * @param domain A domain to remove.
        * @param interface A local interface.
        * @param port A local port.
        */
-      void unbindDomain( const std::string& domain, const std::string& interface = gloox::EmptyString,
-                       unsigned short port = 5222 );
+    void unbindDomain(const std::string& domain, const std::string& interface = gloox::EmptyString,
+                      unsigned short port = 5222);
 
-      /**
+    /**
        * Adds a C2S interface that can then be used with bindDomain().
        * @param interface The interface to bind to.
        * @param port The port to listen on.
        */
-      bool addC2SInterface( const std::string& interface = gloox::EmptyString,
-                            unsigned short port = 5222 );
+    bool addC2SInterface(const std::string& interface = gloox::EmptyString,
+                         unsigned short port = 5222);
 
-      /**
+    /**
        * Stops listening on the given interface/port.
        * @param interface The interface.
        * @param port The port.
        */
-      bool removeC2SInterface( const std::string& interface = gloox::EmptyString,
-                               unsigned short port = 5222 );
+    bool removeC2SInterface(const std::string& interface = gloox::EmptyString,
+                            unsigned short port = 5222);
 
-      /**
+    /**
        * Causes the server to rebind its local interfaces. This is
        * useful if one or more listening interfaces are 'wildcards',
        * ie. the server is listening on all local interfaces, and an
        * interface has been added to or removed from the system.
        */
-      void rebind();
+    void rebind();
 
-      /**
+    /**
        * Prepares a system shutdown, that is, stops all listening
        * interfaces and disconnects any connected clients,
        * indicating that the disconnect is due to a server shutdown.
        */
-      void shutdown();
+    void shutdown();
 
-      /**
+    /**
        * Checks if the given domain is valid for the given interface/port.
        * @param domain The domain to check.
        * @param interface The local interface.
        * @param port The local port.
        */
-      virtual bool checkDomain( const std::string& domain, const std::string& ip,
-                                int port );
+    virtual bool checkDomain(const std::string& domain, const std::string& ip, int port);
 
-      /**
+    /**
        * This function is called with an parameter of @b true exactly
        * @b once when one or more c2s interfaces have been added. I.e.
        * it is called when the number of listening interfaces is
@@ -137,9 +137,9 @@ namespace glooxd
        * @param yes Whether or not there is at least one listening
        * interface.
        */
-      virtual void handleC2SListening( bool yes );
+    virtual void handleC2SListening(bool yes);
 
-      /**
+    /**
        * This function is called with an parameter of @b true exactly
        * @b once when one or more s2s interfaces have been added. I.e.
        * it is called when the number of listening interfaces is
@@ -150,9 +150,9 @@ namespace glooxd
        * @param yes Whether or not there is at least one listening
        * interface.
        */
-      virtual void handleS2SListening( bool yes );
+    virtual void handleS2SListening(bool yes);
 
-      /**
+    /**
        * This function is called when a client connected, authenticated,
        * and requested creation of a session.
        * @param jid The client's full JID.
@@ -161,10 +161,10 @@ namespace glooxd
        * @param remoteIP The remote IP the client connected from.
        * @param remotePort The remote port the client connected from.
        */
-      virtual void handleClientConnected( const gloox::JID jid, const std::string localIP, int localPort,
-                                          const std::string remoteIP, int remotePort );
+    virtual void handleClientConnected(const gloox::JID jid, const std::string localIP,
+                                       int localPort, const std::string remoteIP, int remotePort);
 
-      /**
+    /**
        * This function is called when a client disconnected or
        * got disconnected. It will only be called for client
        * connections that handleClientConnected() has been called for
@@ -173,96 +173,101 @@ namespace glooxd
        * @param e A connection error.
        * @param se A stanza error.
        */
-      virtual void handleClientDisconnected( const gloox::JID jid, gloox::ConnectionError e,
-                                             gloox::StreamError se );
+    virtual void handleClientDisconnected(const gloox::JID jid, gloox::ConnectionError e,
+                                          gloox::StreamError se);
 
-    private:
-      /**
+  private:
+    /**
        * An struct describing a network interface to listen on, and
        * its associated domains.
        */
-      struct Interface
-      {
+    struct Interface
+    {
 
-        public:
-          /**
+    public:
+      /**
            * Creates a new interface description.
            * @param iface The numeric IPv4 address of a local
            * interface, defaults to all interfaces.
            * @param p he port to listen on, defaults to 5222.
            */
-          Interface( const std::string& iface = gloox::EmptyString, int p = 5222 )
-            : m_interface( iface ), m_port( p )
-          {}
+      Interface(const std::string& iface = gloox::EmptyString, int p = 5222)
+          : m_interface(iface), m_port(p)
+      {
+      }
 
-          /**
+      /**
            * Destructor.
            */
-          ~Interface() {}
+      ~Interface() {}
 
-          /**
+      /**
            * Returns the current interface string.
            * @return The current interface string.
            */
-          const std::string& interface() const { return m_interface; }
+      const std::string& interface() const
+      {
+        return m_interface;
+      }
 
-          /**
+      /**
            * Returns the current port.
            * @return The current port.
            */
-          int port() const { return m_port; }
+      int port() const
+      {
+        return m_port;
+      }
 
-          /**
+      /**
            * Checks whether the interface handles the given domain.
            * @return @b True if the interface handles the domain,
            * @b false otherwise.
            */
-          bool hasDomain( const std::string& domain );
+      bool hasDomain(const std::string& domain);
 
-          /**
+      /**
            * Removes the given domain from the interface.
            * @param domain The domain to remove.
            */
-          void removeDomain( const std::string& domain )
-          {
-            m_domains.remove( domain );
-          }
+      void removeDomain(const std::string& domain)
+      {
+        m_domains.remove(domain);
+      }
 
-          /**
+      /**
            * Adds the given domain from the interface.
            * @param domain The domain to add.
            */
-          void addDomain( const std::string& domain )
-          {
-            m_domains.push_back( domain );
-          }
+      void addDomain(const std::string& domain)
+      {
+        m_domains.push_back(domain);
+      }
 
-        private:
-          std::string m_interface;
-          int m_port;
+    private:
+      std::string m_interface;
+      int m_port;
 
-          gloox::StringList m_domains;
+      gloox::StringList m_domains;
+    };
 
-      };
+    bool findInterface(const std::string& interface, unsigned short port);
 
-      bool findInterface( const std::string& interface, unsigned short port );
+    typedef std::list<ConfigHandler*> ConfigHandlerList;
+    typedef std::list<Interface*> InterfaceList;
+    typedef std::list<ServerEventHandler*> ServerEventHandlerList;
 
-      typedef std::list<ConfigHandler*> ConfigHandlerList;
-      typedef std::list<Interface*> InterfaceList;
-      typedef std::list<ServerEventHandler*> ServerEventHandlerList;
+    ConfigHandlerList m_configHandlers;
+    InterfaceList m_c2sInterfaces;
+    ServerEventHandlerList m_eventHandlers;
 
-      ConfigHandlerList m_configHandlers;
-      InterfaceList m_c2sInterfaces;
-      ServerEventHandlerList m_eventHandlers;
+    gloox::util::Mutex m_c2sInterfacesMutex;
+    gloox::util::Mutex m_configHandlersMutex;
+    gloox::util::Mutex m_eventHandlersMutex;
 
-      gloox::util::Mutex m_c2sInterfacesMutex;
-      gloox::util::Mutex m_configHandlersMutex;
-      gloox::util::Mutex m_eventHandlersMutex;
-
-      const gloox::LogSink& m_logInstance;
-
+    const gloox::LogSink& m_logInstance;
   };
 
-}
+} // namespace glooxd
 
 #endif // CONFIGMANAGER_H__

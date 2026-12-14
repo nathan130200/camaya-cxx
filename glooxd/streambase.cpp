@@ -31,49 +31,48 @@
 #include <gloox/util.h>
 
 #include <cstdio>
+#include <gloox/mutexguard.h>
+#include <memory>
 #include <ctime>
 #include <stdio.h>
 
 namespace glooxd
 {
 
-  static const char *streamErrorValues[] = {
-      "bad-format",
-      "bad-namespace-prefix",
-      "conflict",
-      "connection-timeout",
-      "host-gone",
-      "host-unknown",
-      "improper-addressing",
-      "internal-server-error",
-      "invalid-from",
-      "invalid-id",
-      "invalid-namespace",
-      "invalid-xml",
-      "not-authorized",
-      "policy-violation",
-      "remote-connection-failed",
-      "resource-constraint",
-      "restricted-xml",
-      "see-other-host",
-      "system-shutdown",
-      "undefined-condition",
-      "unsupported-encoding",
-      "unsupported-stanza-type",
-      "unsupported-version",
-      "xml-not-well-formed"};
+  static const char* streamErrorValues[] = {"bad-format",
+                                            "bad-namespace-prefix",
+                                            "conflict",
+                                            "connection-timeout",
+                                            "host-gone",
+                                            "host-unknown",
+                                            "improper-addressing",
+                                            "internal-server-error",
+                                            "invalid-from",
+                                            "invalid-id",
+                                            "invalid-namespace",
+                                            "invalid-xml",
+                                            "not-authorized",
+                                            "policy-violation",
+                                            "remote-connection-failed",
+                                            "resource-constraint",
+                                            "restricted-xml",
+                                            "see-other-host",
+                                            "system-shutdown",
+                                            "undefined-condition",
+                                            "unsupported-encoding",
+                                            "unsupported-stanza-type",
+                                            "unsupported-version",
+                                            "xml-not-well-formed"};
 
   static inline const std::string streamErrorValue(gloox::StreamError se)
   {
     return gloox::util::lookup(se, streamErrorValues);
   }
 
-  StreamBase::StreamBase(C2S &parent, ConfigManager &cm, gloox::ConnectionBase *conn,
-                         const gloox::LogSink &log)
-      : m_parent(parent), m_cm(cm),
-        m_connection(conn), m_logInstance(log),
-        m_parser(this, false), m_exclusiveHandler(0),
-        m_threading(false), m_fakePresence(true), m_strictXMPP(true)
+  StreamBase::StreamBase(C2S& parent, ConfigManager& cm, gloox::ConnectionBase* conn,
+                         const gloox::LogSink& log)
+      : m_parent(parent), m_cm(cm), m_connection(conn), m_logInstance(log), m_parser(this, false),
+        m_exclusiveHandler(0), m_threading(false), m_fakePresence(true), m_strictXMPP(true)
   {
     if (m_connection)
     {
@@ -81,13 +80,12 @@ namespace glooxd
       gloox::SHA sha;
       sha.feed(m_connection->server());
       sha.feed(gloox::util::int2string(m_connection->port()));
-      sha.feed(gloox::util::long2string(time(0)));
+      sha.feed(std::to_string(time(nullptr)));
       sha.feed(gloox::util::int2string(rand()));
       m_id = sha.hex();
       m_state = (StateTransportConnected | StateReset);
       m_connection->registerConnectionDataHandler(this);
-      m_logInstance.dbg(gloox::LogAreaUser,
-                        "Assigning ID: " + m_id);
+      m_logInstance.dbg(gloox::LogAreaUser, "Assigning ID: " + m_id);
     }
     else
       m_state = StateDisconnected;
@@ -96,37 +94,55 @@ namespace glooxd
   StreamBase::~StreamBase()
   {
     printf("in ~StreamBase\n");
+    gloox::util::clearList(m_features); // detach feature callbacks first
     delete m_connection;
-    gloox::util::clearList(m_features);
     gloox::util::clearList(m_incomingQueue);
     gloox::util::clearList(m_outgoingQueue);
     printf("leaving ~StreamBase\n");
   }
 
+  void StreamBase::setFeatures(const FeatureList& features)
+  {
+    if (m_features == features)
+      return;
+    FeatureList replacement(features);
+    m_features.swap(replacement);
+    gloox::util::clearList(replacement);
+  }
+
   void StreamBase::run()
   {
-    if (!m_threading && !m_incomingQueue.size() && !m_outgoingQueue.size())
-      return;
-
     do
     {
-      m_queueSemaphore.wait();
-      if (m_incomingQueue.size())
+      if (m_threading)
+        m_queueSemaphore.wait();
+      else if (!m_queueSemaphore.trywait())
+        return;
+
+      gloox::Tag* tag = nullptr;
+      bool incoming = false;
       {
-        gloox::Tag *t = m_incomingQueue.front();
-        m_incomingQueueMutex.lock();
-        m_incomingQueue.pop_front();
-        m_incomingQueueMutex.unlock();
-        handleTag(t);
+        gloox::util::MutexGuard lock(m_incomingQueueMutex);
+        if (!m_incomingQueue.empty())
+        {
+          tag = m_incomingQueue.front();
+          m_incomingQueue.pop_front();
+          incoming = true;
+        }
       }
-      else if (m_outgoingQueue.size())
+      if (!incoming)
       {
-        gloox::Tag *t = m_outgoingQueue.front();
-        m_outgoingQueueMutex.lock();
-        m_outgoingQueue.pop_front();
-        m_outgoingQueueMutex.unlock();
-        send(t);
+        gloox::util::MutexGuard lock(m_outgoingQueueMutex);
+        if (!m_outgoingQueue.empty())
+        {
+          tag = m_outgoingQueue.front();
+          m_outgoingQueue.pop_front();
+        }
       }
+      if (incoming)
+        handleTag(tag);
+      else
+        send(tag);
     } while (m_threading);
   }
 
@@ -138,21 +154,25 @@ namespace glooxd
       return gloox::ConnNotConnected;
   }
 
-  void StreamBase::disconnect(gloox::ConnectionError e,
-                              gloox::StreamError se,
-                              const std::string &text)
+  void StreamBase::disconnect(gloox::ConnectionError e, gloox::StreamError se,
+                              const std::string& text)
   {
+    if (m_state == StateDisconnected)
+      return;
+    const int oldState = m_state;
+    // Mark closing before any operation that can reenter disconnect().
+    m_state = StateDisconnected;
     if (m_fakePresence && !m_self.resource().empty())
     {
-      gloox::Tag *b = new gloox::Tag("presence");
+      gloox::Tag* b = new gloox::Tag("presence");
       b->addAttribute("type", "unavailable");
       stampTag(b);
     }
 
     if (se != gloox::StreamErrorUndefined)
     {
-      gloox::Tag *st = 0;
-      if (m_state == (StateTransportConnected | StateReset))
+      gloox::Tag* st = 0;
+      if (oldState == (StateTransportConnected | StateReset))
       {
         st = new gloox::Tag("stream");
         st->setPrefix("stream");
@@ -160,31 +180,27 @@ namespace glooxd
         st->addAttribute("version", "1.0");
         st->setXmlns(gloox::XMLNS_CLIENT);
       }
-      gloox::Tag *s = new gloox::Tag(st, "error");
+      gloox::Tag* s = new gloox::Tag(st, "error");
       s->setPrefix("stream");
-      gloox::Tag *err = new gloox::Tag(s, streamErrorValue(se));
+      gloox::Tag* err = new gloox::Tag(s, streamErrorValue(se));
       err->setXmlns(gloox::XMLNS_XMPP_STREAM);
       if (!text.empty())
       {
-        gloox::Tag *txt = new gloox::Tag(err, "text", text);
+        gloox::Tag* txt = new gloox::Tag(err, "text", text);
         txt->setXmlns(gloox::XMLNS_XMPP_STREAM);
       }
-      if (st)
-        send(st);
-      else
+      std::unique_ptr<gloox::Tag> reply(st ? st : s);
+      if (m_connection)
       {
-        send(s);
-        send("</stream:stream>");
+        m_connection->send(reply->xml());
+        if (!st)
+          m_connection->send("</stream:stream>");
       }
     }
 
 #ifdef DEBUG
     printf("disconnecting with reason %d\n", e);
 #endif
-    int oldState = m_state;
-
-    m_state = StateDisconnected;
-
     if (m_connection)
       m_connection->disconnect();
 
@@ -194,7 +210,8 @@ namespace glooxd
       m_cm.handleClientDisconnected(m_self, e, se);
   }
 
-  void StreamBase::handleReceivedData(const gloox::ConnectionBase * /*conn*/, const std::string &data)
+  void StreamBase::handleReceivedData(const gloox::ConnectionBase* /*conn*/,
+                                      const std::string& data)
   {
     if (m_state == StateDisconnected)
       return;
@@ -203,27 +220,27 @@ namespace glooxd
     int i = 0;
     if ((i = m_parser.feed(copy)) >= 0)
     {
-      m_logInstance.warn(gloox::LogAreaUser,
-                         "parse error (at pos " + gloox::util::int2string(i) + "): " + copy.c_str());
+      m_logInstance.warn(gloox::LogAreaUser, "parse error (at pos " + gloox::util::int2string(i) +
+                                                 "): " + copy.c_str());
       disconnect(gloox::ConnParseError, gloox::StreamErrorXmlNotWellFormed, "syntax error");
     }
   }
 
-  void StreamBase::send(gloox::Tag *tag)
+  void StreamBase::send(gloox::Tag* tag)
   {
     if (!tag)
       return;
 
-    send(tag->xml());
-    delete tag;
+    std::unique_ptr<gloox::Tag> owned(tag);
+    send(owned->xml());
   }
 
-  void StreamBase::send(const gloox::IQ &iq)
+  void StreamBase::send(const gloox::IQ& iq)
   {
     send(iq.tag());
   }
 
-  void StreamBase::send(const std::string &xml)
+  void StreamBase::send(const std::string& xml)
   {
     if (m_state == StateDisconnected || !m_connection)
       return;
@@ -232,8 +249,7 @@ namespace glooxd
     m_connection->send(xml);
   }
 
-  void StreamBase::finishStreamFeature(StreamState state,
-                                       gloox::ConnectionBase *conn)
+  void StreamBase::finishStreamFeature(StreamState state, gloox::ConnectionBase* conn)
   {
     m_state |= state;
 
@@ -249,14 +265,15 @@ namespace glooxd
     return j;
   }
 
-  void StreamBase::handleConnect(const gloox::ConnectionBase * /*conn*/)
+  void StreamBase::handleConnect(const gloox::ConnectionBase* /*conn*/)
   {
 #ifdef DEBUG
     printf("should not happen\n");
 #endif
   }
 
-  void StreamBase::handleDisconnect(const gloox::ConnectionBase * /*conn*/, gloox::ConnectionError /*reason*/)
+  void StreamBase::handleDisconnect(const gloox::ConnectionBase* /*conn*/,
+                                    gloox::ConnectionError /*reason*/)
   {
 #ifdef DEBUG
     printf("detected disconnect\n");
@@ -264,7 +281,7 @@ namespace glooxd
     disconnect(gloox::ConnUserDisconnected);
   }
 
-  void StreamBase::handleIncomingTag(gloox::Tag *tag)
+  void StreamBase::handleIncomingTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -282,7 +299,7 @@ namespace glooxd
     m_queueSemaphore.post();
   }
 
-  void StreamBase::handleOutgoingTag(gloox::Tag *tag)
+  void StreamBase::handleOutgoingTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -293,7 +310,7 @@ namespace glooxd
     m_queueSemaphore.post();
   }
 
-  void StreamBase::handleTag(gloox::Tag *tag)
+  void StreamBase::handleTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -346,8 +363,9 @@ namespace glooxd
 
       if ((m_state & StateDone) == StateDone)
       {
-        m_cm.handleClientConnected(m_self, m_connection->localInterface(), m_connection->localPort(),
-                                   m_connection->server(), m_connection->port());
+        m_cm.handleClientConnected(m_self, m_connection->localInterface(),
+                                   m_connection->localPort(), m_connection->server(),
+                                   m_connection->port());
         m_state |= StateReallyDone;
         gloox::util::clearList(m_features); // not needed anymore
       }
@@ -370,12 +388,12 @@ namespace glooxd
     }
   }
 
-  void StreamBase::handleStreamGreeting(const gloox::Tag *tag)
+  void StreamBase::handleStreamGreeting(const gloox::Tag* tag)
   {
     if (!tag)
       return;
 
-    const std::string &to = tag->findAttribute("to");
+    const std::string& to = tag->findAttribute("to");
 
     if ((m_state & StateReset) != StateReset)
     {
@@ -387,25 +405,25 @@ namespace glooxd
     {
       if (m_strictXMPP)
       {
-        m_logInstance.err(gloox::LogAreaUser,
-                          "StrictXMPP: Stream " + m_id + " does not send 'version' attribute."
-                                                         " Disconnecting. See C2S::setStrictXMPP().");
-        disconnect(gloox::ConnStreamError, gloox::StreamErrorUnsupportedVersion,
-                   "This server mandates XMPP version 1.0 which your client does not seem to support.");
+        m_logInstance.err(gloox::LogAreaUser, "StrictXMPP: Stream " + m_id +
+                                                  " does not send 'version' attribute."
+                                                  " Disconnecting. See C2S::setStrictXMPP().");
+        disconnect(
+            gloox::ConnStreamError, gloox::StreamErrorUnsupportedVersion,
+            "This server mandates XMPP version 1.0 which your client does not seem to support.");
         return;
       }
       else
       {
-        m_logInstance.dbg(gloox::LogAreaUser,
-                          "StrictXMPP: Stream " + m_id + " does not send 'version' attribute."
-                                                         " Ignoring. See C2S::setStrictXMPP().");
+        m_logInstance.dbg(gloox::LogAreaUser, "StrictXMPP: Stream " + m_id +
+                                                  " does not send 'version' attribute."
+                                                  " Ignoring. See C2S::setStrictXMPP().");
       }
     }
 
     if (m_state == (StateTransportConnected | StateReset))
     {
-      if (!m_cm.checkDomain(to, m_connection->localInterface(),
-                            m_connection->localPort()))
+      if (!m_cm.checkDomain(to, m_connection->localInterface(), m_connection->localPort()))
       {
         disconnect(gloox::ConnStreamError, gloox::StreamErrorHostUnknown);
         return;
@@ -430,7 +448,7 @@ namespace glooxd
     reply += "' version='1.0' id='glooxd001'>";
     send(reply);
 
-    gloox::Tag *f = new gloox::Tag("features");
+    gloox::Tag* f = new gloox::Tag("features");
     f->setPrefix("stream");
     f->setXmlns(gloox::XMLNS_STREAM, "stream");
 
@@ -441,7 +459,7 @@ namespace glooxd
     send(f);
   }
 
-  void StreamBase::stampTag(gloox::Tag *tag)
+  void StreamBase::stampTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -452,7 +470,7 @@ namespace glooxd
     routeTag(tag);
   }
 
-  void StreamBase::routeTag(gloox::Tag *tag)
+  void StreamBase::routeTag(gloox::Tag* tag)
   {
     if (!tag)
       return;
@@ -460,4 +478,4 @@ namespace glooxd
     m_parent.handleIncomingTag(tag);
   }
 
-}
+} // namespace glooxd

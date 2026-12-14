@@ -10,41 +10,33 @@
   This software is distributed without any warranty.
 */
 
-
-
 #include "compressionzlib.h"
-
 #ifdef HAVE_ZLIB
+#include "mutexguard.h"
+#include <array>
+#include <limits>
 
 namespace gloox
 {
-
-  CompressionZlib::CompressionZlib( CompressionDataHandler* cdh )
-    : CompressionBase( cdh )
+  CompressionZlib::CompressionZlib(CompressionDataHandler* handler)
+      : CompressionBase(handler), m_zinflate{}, m_zdeflate{}
   {
   }
 
   bool CompressionZlib::init()
   {
-    int ret = Z_OK;
-    m_zinflate.zalloc = Z_NULL;
-    m_zinflate.zfree = Z_NULL;
-    m_zinflate.opaque = Z_NULL;
-    m_zinflate.avail_in = 0;
-    m_zinflate.next_in = Z_NULL;
-    ret = inflateInit( &m_zinflate );
-    if( ret != Z_OK )
+    util::MutexGuard lock(m_compressMutex);
+    cleanup();
+    m_zinflate = {};
+    m_zdeflate = {};
+    if (inflateInit(&m_zinflate) != Z_OK)
       return false;
-
-    m_zdeflate.zalloc = Z_NULL;
-    m_zdeflate.zfree = Z_NULL;
-    m_zdeflate.opaque = Z_NULL;
-    m_zinflate.avail_in = 0;
-    m_zinflate.next_in = Z_NULL;
-    ret = deflateInit( &m_zdeflate, Z_BEST_COMPRESSION/*Z_DEFAULT_COMPRESSION*/ );
-    if( ret != Z_OK )
+    if (deflateInit(&m_zdeflate, Z_BEST_COMPRESSION) != Z_OK)
+    {
+      inflateEnd(&m_zinflate);
+      m_zinflate = {};
       return false;
-
+    }
     m_valid = true;
     return true;
   }
@@ -54,84 +46,76 @@ namespace gloox
     cleanup();
   }
 
-  void CompressionZlib::compress( const std::string& data )
+  void CompressionZlib::compress(const std::string& data)
   {
-    if( !m_valid )
-      init();
-
-    if( !m_valid || !m_handler || data.empty() )
-      return;
-
-    long unsigned int CHUNK = data.length() + ( data.length() / 100 ) + 13;
-    Bytef* out = new Bytef[CHUNK];
-    char* in = const_cast<char*>( data.c_str() );
-
-    m_compressMutex.lock();
-
-    m_zdeflate.avail_in = static_cast<uInt>( data.length() );
-    m_zdeflate.next_in = reinterpret_cast<Bytef*>( in );
-
     std::string result;
-    do {
-      m_zdeflate.avail_out = static_cast<uInt>( CHUNK );
-      m_zdeflate.next_out = reinterpret_cast<Bytef*>( out );
+    {
+      util::MutexGuard lock(m_compressMutex);
+      if ((!m_valid && !init()) || !m_handler || data.empty())
+        return;
+      if (data.size() > std::numeric_limits<uInt>::max())
+        return;
 
-      deflate( &m_zdeflate, Z_SYNC_FLUSH );
-      result.append( reinterpret_cast<char*>( out ), CHUNK - m_zdeflate.avail_out );
-    } while( m_zdeflate.avail_out == 0 );
-
-    m_compressMutex.unlock();
-
-    delete[] out;
-
-    m_handler->handleCompressedData( result );
+      std::array<unsigned char, 16384> output{};
+      m_zdeflate.avail_in = static_cast<uInt>(data.size());
+      m_zdeflate.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.data()));
+      do
+      {
+        m_zdeflate.avail_out = static_cast<uInt>(output.size());
+        m_zdeflate.next_out = output.data();
+        if (deflate(&m_zdeflate, Z_SYNC_FLUSH) != Z_OK)
+        {
+          cleanup();
+          return;
+        }
+        result.append(reinterpret_cast<char*>(output.data()), output.size() - m_zdeflate.avail_out);
+      } while (m_zdeflate.avail_in || m_zdeflate.avail_out == 0);
+    }
+    m_handler->handleCompressedData(result);
   }
 
-  void CompressionZlib::decompress( const std::string& data )
+  void CompressionZlib::decompress(const std::string& data)
   {
-    if( !m_valid )
-      init();
-
-    if( !m_valid || !m_handler || data.empty() )
-      return;
-
-    int CHUNK = 50;
-    char* out = new char[CHUNK];
-    char* in = const_cast<char*>( data.c_str() );
-
-    m_zinflate.avail_in = static_cast<uInt>( data.length() );
-    m_zinflate.next_in = reinterpret_cast<Bytef*>( in );
-
     std::string result;
-    do
     {
-      m_zinflate.avail_out = CHUNK;
-      m_zinflate.next_out = reinterpret_cast<Bytef*>( out );
+      util::MutexGuard lock(m_compressMutex);
+      if ((!m_valid && !init()) || !m_handler || data.empty())
+        return;
+      if (data.size() > std::numeric_limits<uInt>::max())
+        return;
 
-      inflate( &m_zinflate, Z_SYNC_FLUSH );
-      result.append( out, CHUNK - m_zinflate.avail_out );
-    } while( m_zinflate.avail_out == 0 );
-
-    delete[] out;
-
-    m_handler->handleDecompressedData( result );
+      std::array<char, 16384> output{};
+      m_zinflate.avail_in = static_cast<uInt>(data.size());
+      m_zinflate.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.data()));
+      do
+      {
+        m_zinflate.avail_out = static_cast<uInt>(output.size());
+        m_zinflate.next_out = reinterpret_cast<Bytef*>(output.data());
+        const uInt previousInput = m_zinflate.avail_in;
+        const int status = inflate(&m_zinflate, Z_SYNC_FLUSH);
+        if (status != Z_OK && status != Z_BUF_ERROR && status != Z_STREAM_END)
+        {
+          cleanup();
+          return;
+        }
+        result.append(output.data(), output.size() - m_zinflate.avail_out);
+        if (status == Z_STREAM_END ||
+            (previousInput == m_zinflate.avail_in && m_zinflate.avail_out == output.size()))
+          break;
+      } while (m_zinflate.avail_in || m_zinflate.avail_out == 0);
+    }
+    m_handler->handleDecompressedData(result);
   }
 
   void CompressionZlib::cleanup()
   {
-    m_compressMutex.lock();
-
-    if( m_valid )
+    util::MutexGuard lock(m_compressMutex);
+    if (m_valid)
     {
-       inflateEnd( &m_zinflate );
-       deflateEnd( &m_zdeflate );
-
-       m_valid = false;
+      inflateEnd(&m_zinflate);
+      deflateEnd(&m_zdeflate);
+      m_valid = false;
     }
-
-    m_compressMutex.unlock();
   }
-
-}
-
-#endif // HAVE_ZLIB
+} // namespace gloox
+#endif

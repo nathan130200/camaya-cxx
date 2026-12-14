@@ -10,7 +10,6 @@
  * This software is distributed without any warranty.
  */
 
-
 #ifndef COMPRESSIONDEFAULT_H__
 #define COMPRESSIONDEFAULT_H__
 
@@ -29,52 +28,52 @@ namespace gloox
    */
   class GLOOX_API CompressionDefault : public CompressionBase
   {
-    public:
-
-      /**
+  public:
+    /**
        * Supported ctypes.
        */
-      enum Method
-      {
-        MethodZlib   =  1,          /**< Zlib compression. */
-        MethodLZW    =  2           /**< LZW compression. */
-      };
+    enum Method
+    {
+      MethodZlib = 1, /**< Zlib compression. */
+      MethodLZW = 2   /**< LZW compression. */
+    };
 
-      /**
+    /**
        * Constructs a new compression wrapper.
        * @param cdh The CompressionDataHandler to handle de/compressed data.
        * @param method The desired compression method.
        */
-      CompressionDefault( CompressionDataHandler* cdh, Method method = MethodZlib );
+    CompressionDefault(CompressionDataHandler* cdh, Method method = MethodZlib);
 
-      /**
+    /**
        * Virtual Destructor.
        */
-      virtual ~CompressionDefault();
+    virtual ~CompressionDefault();
 
-      /**
+    /**
        * Returns an int holding the available compression types, ORed.
        * @return An int holding the available compression types, ORed.
        */
-      static int types();
+    static int types();
 
-      // reimplemented from CompressionBase
-      virtual bool init();
+    // reimplemented from CompressionBase
+    virtual bool init();
 
-      // reimplemented from CompressionBase
-      virtual void compress( const std::string& data );
+    // reimplemented from CompressionBase
+    virtual void compress(const std::string& data);
 
-      // reimplemented from CompressionBase
-      virtual void decompress( const std::string& data );
+    // reimplemented from CompressionBase
+    virtual void decompress(const std::string& data);
 
-      // reimplemented from CompressionBase
-      virtual void cleanup();
+    // reimplemented from CompressionBase
+    virtual void cleanup();
 
-    private:
-      CompressionBase* m_impl;
-
+  private:
+    CompressionDefault& operator=(const CompressionDefault&) = delete;
+    CompressionDefault(const CompressionDefault&) = delete;
+    CompressionBase* m_impl;
   };
 
-}
+} // namespace gloox
 
 #endif // COMPRESSIONDEFAULT_H__

@@ -10,21 +10,18 @@
   This software is distributed without any warranty.
 */
 
-
 #include "connectioncompression.h"
 #include "featurecompression.h"
 #include "streambase.h"
 
 #include <gloox/gloox.h>
+#include <gloox/compressiondefault.h>
 #include <gloox/tag.h>
 
 namespace glooxd
 {
 
-  FeatureCompression::FeatureCompression()
-    : m_state( ZlibCanceled )
-  {
-  }
+  FeatureCompression::FeatureCompression() : m_state(ZlibCanceled) {}
 
   const std::string& FeatureCompression::filterString() const
   {
@@ -32,16 +29,16 @@ namespace glooxd
     return filter;
   }
 
-  gloox::Tag* FeatureCompression::tag( int state, const std::string& /*domain*/ )
+  gloox::Tag* FeatureCompression::tag(int state, const std::string& /*domain*/)
   {
     gloox::Tag* t = 0;
-    if( ( state & StateTLS ) == StateTLS
-          && ( state & StateAuthentication ) != StateAuthentication
-          && ( state & StateCompression ) != StateCompression )
+    if ((gloox::CompressionDefault::types() & gloox::CompressionDefault::MethodZlib) &&
+        (state & StateTLS) == StateTLS && (state & StateAuthentication) != StateAuthentication &&
+        (state & StateCompression) != StateCompression)
     {
-      t = new gloox::Tag( "compression" );
-      t->setXmlns( gloox::XMLNS_STREAM_COMPRESS );
-      new gloox::Tag( t, "method", "zlib" );
+      t = new gloox::Tag("compression");
+      t->setXmlns(gloox::XMLNS_STREAM_COMPRESS);
+      new gloox::Tag(t, "method", "zlib");
 
       m_state = ZlibOffered;
     }
@@ -49,31 +46,38 @@ namespace glooxd
     return t;
   }
 
-  void FeatureCompression::handleTag( gloox::Tag* _tag )
+  void FeatureCompression::handleTag(gloox::Tag* _tag)
   {
-    if( !_tag || _tag->xmlns() != gloox::XMLNS_COMPRESSION )
+    if (!_tag || _tag->xmlns() != gloox::XMLNS_COMPRESSION)
       return;
 
     const std::string& name = _tag->name();
 
-    if( _tag->findCData( "/compress/method" ) == "zlib" )
+    if (m_state == ZlibOffered &&
+        (gloox::CompressionDefault::types() & gloox::CompressionDefault::MethodZlib) &&
+        _tag->findCData("/compress/method") == "zlib")
     {
-      gloox::Tag* c = new gloox::Tag( "compressed" );
-      c->setXmlns( gloox::XMLNS_COMPRESSION );
-      m_parent->send( c );
+      gloox::Tag* c = new gloox::Tag("compressed");
+      c->setXmlns(gloox::XMLNS_COMPRESSION);
+      m_parent->send(c);
 
-      ConnectionCompression* compression = new ConnectionCompression( m_parent,
-          m_parent->connection(), m_parent->logInstance() );
-      compression->connect();
-      m_parent->finishStreamFeature( StateReset, compression );
-      m_parent->finishStreamFeature( StateCompression );
+      ConnectionCompression* compression =
+          new ConnectionCompression(m_parent, m_parent->connection(), m_parent->logInstance());
+      m_parent->finishStreamFeature(StateReset, compression);
+      if (compression->connect() != gloox::ConnNoError)
+      {
+        m_state = ZlibCanceled;
+        m_parent->disconnect(gloox::ConnCompressionFailed);
+        return;
+      }
+      m_parent->finishStreamFeature(StateCompression);
       m_state = ZlibEnabled;
     }
-    else if( name == "failure" )
+    else if (name == "failure")
     {
       m_state = ZlibCanceled;
-      m_parent->disconnect( gloox::ConnCompressionFailed );
+      m_parent->disconnect(gloox::ConnCompressionFailed);
     }
   }
 
-}
+} // namespace glooxd

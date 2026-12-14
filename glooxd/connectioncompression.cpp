@@ -20,21 +20,21 @@
 namespace glooxd
 {
 
-  ConnectionCompression::ConnectionCompression( gloox::ConnectionDataHandler* cdh, gloox::ConnectionBase* conn,
-      const gloox::LogSink& log )
-    : gloox::ConnectionBase( cdh ),
-      m_connection( conn ), m_compression( 0 ), m_log( log )
+  ConnectionCompression::ConnectionCompression(gloox::ConnectionDataHandler* cdh,
+                                               gloox::ConnectionBase* conn,
+                                               const gloox::LogSink& log)
+      : gloox::ConnectionBase(cdh), m_connection(conn), m_compression(0), m_log(log)
   {
-    if( m_connection )
-      m_connection->registerConnectionDataHandler( this );
+    if (m_connection)
+      m_connection->registerConnectionDataHandler(this);
   }
 
-  ConnectionCompression::ConnectionCompression( gloox::ConnectionBase* conn, const gloox::LogSink& log )
-    : gloox::ConnectionBase( 0 ),
-      m_connection( conn ), m_compression( 0 ), m_log( log )
+  ConnectionCompression::ConnectionCompression(gloox::ConnectionBase* conn,
+                                               const gloox::LogSink& log)
+      : gloox::ConnectionBase(0), m_connection(conn), m_compression(0), m_log(log)
   {
-    if( m_connection )
-      m_connection->registerConnectionDataHandler( this );
+    if (m_connection)
+      m_connection->registerConnectionDataHandler(this);
   }
 
   ConnectionCompression::~ConnectionCompression()
@@ -43,62 +43,66 @@ namespace glooxd
     delete m_compression;
   }
 
-  void ConnectionCompression::setConnectionImpl( gloox::ConnectionBase* connection )
+  void ConnectionCompression::setConnectionImpl(gloox::ConnectionBase* connection)
   {
-    if( m_connection )
-      m_connection->registerConnectionDataHandler( 0 );
-
+    if (connection == m_connection)
+      return;
+    if (m_connection)
+    {
+      m_connection->registerConnectionDataHandler(0);
+      delete m_connection;
+    }
     m_connection = connection;
 
-    if( m_connection )
-      m_connection->registerConnectionDataHandler( this );
+    if (m_connection)
+      m_connection->registerConnectionDataHandler(this);
   }
 
   gloox::ConnectionError ConnectionCompression::connect()
   {
-    if( !m_connection )
+    if (!m_connection)
       return gloox::ConnNotConnected;
 
-    if( m_state == gloox::StateConnected )
+    if (m_state == gloox::StateConnected)
       return gloox::ConnNoError;
 
-    if( !m_compression )
-      m_compression = new gloox::CompressionDefault( this );
+    if (!m_compression)
+      m_compression = new gloox::CompressionDefault(this);
 
-    if( !m_compression )
+    if (!m_compression)
       return gloox::ConnCompressionFailed;
 
-    if( !m_compression->init() )
+    if (!m_compression->init())
       return gloox::ConnCompressionFailed;
 
     m_state = gloox::StateConnected;
 
-    if( m_connection->state() != gloox::StateConnected )
+    if (m_connection->state() != gloox::StateConnected)
       return m_connection->connect();
 
     return gloox::ConnNoError;
- }
+  }
 
-  gloox::ConnectionError ConnectionCompression::recv( int timeout )
+  gloox::ConnectionError ConnectionCompression::recv(int timeout)
   {
-    if( m_connection->state() == gloox::StateConnected )
-      return m_connection->recv( timeout );
+    if (m_connection && m_connection->state() == gloox::StateConnected)
+      return m_connection->recv(timeout);
 
     return gloox::ConnNotConnected;
   }
 
-  bool ConnectionCompression::send( const std::string& data )
+  bool ConnectionCompression::send(const std::string& data)
   {
-    if( !m_compression )
+    if (!m_compression)
       return false;
 
-    m_compression->compress( data );
+    m_compression->compress(data);
     return true;
   }
 
   gloox::ConnectionError ConnectionCompression::receive()
   {
-    if( m_connection )
+    if (m_connection)
       return m_connection->receive();
     else
       return gloox::ConnNotConnected;
@@ -106,7 +110,7 @@ namespace glooxd
 
   void ConnectionCompression::disconnect()
   {
-    if( m_connection )
+    if (m_connection)
       m_connection->disconnect();
 
     cleanup();
@@ -114,60 +118,60 @@ namespace glooxd
 
   void ConnectionCompression::cleanup()
   {
-    if( m_connection )
+    if (m_connection)
       m_connection->cleanup();
-    if( m_compression )
+    if (m_compression)
       m_compression->cleanup();
     delete m_compression;
     m_compression = 0;
     m_state = gloox::StateDisconnected;
   }
 
-  void ConnectionCompression::getStatistics( long int& totalIn, long int& totalOut )
+  void ConnectionCompression::getStatistics(long int& totalIn, long int& totalOut)
   {
-    if( m_connection )
-      m_connection->getStatistics( totalIn, totalOut );
+    if (m_connection)
+      m_connection->getStatistics(totalIn, totalOut);
   }
 
   gloox::ConnectionBase* ConnectionCompression::newInstance() const
   {
     gloox::ConnectionBase* newConn = 0;
-    if( m_connection )
+    if (m_connection)
       newConn = m_connection->newInstance();
-    return new ConnectionCompression( m_handler, newConn, m_log );
+    return new ConnectionCompression(m_handler, newConn, m_log);
   }
 
-  void ConnectionCompression::handleReceivedData( const gloox::ConnectionBase* /*connection*/,
-      const std::string& data )
+  void ConnectionCompression::handleReceivedData(const gloox::ConnectionBase* /*connection*/,
+                                                 const std::string& data)
   {
-    if( m_compression )
-      m_compression->decompress( data );
+    if (m_compression)
+      m_compression->decompress(data);
   }
 
-  void ConnectionCompression::handleConnect( const gloox::ConnectionBase* /*connection*/ )
+  void ConnectionCompression::handleConnect(const gloox::ConnectionBase* /*connection*/)
   {
-    if( m_handler )
-      m_handler->handleConnect( this );
+    if (m_handler)
+      m_handler->handleConnect(this);
   }
 
-  void ConnectionCompression::handleDisconnect( const gloox::ConnectionBase* /*connection*/, gloox::ConnectionError reason )
+  void ConnectionCompression::handleDisconnect(const gloox::ConnectionBase* /*connection*/,
+                                               gloox::ConnectionError reason)
   {
-    if( m_handler )
-      m_handler->handleDisconnect( this, reason );
-
     cleanup();
+    if (m_handler)
+      m_handler->handleDisconnect(this, reason);
   }
 
-  void ConnectionCompression::handleCompressedData( const std::string& data )
+  void ConnectionCompression::handleCompressedData(const std::string& data)
   {
-    if( m_connection )
-      m_connection->send( data );
+    if (m_connection)
+      m_connection->send(data);
   }
 
-  void ConnectionCompression::handleDecompressedData( const std::string& data )
+  void ConnectionCompression::handleDecompressedData(const std::string& data)
   {
-    if( m_handler )
-      m_handler->handleReceivedData( this, data );
+    if (m_handler)
+      m_handler->handleReceivedData(this, data);
   }
 
-}
+} // namespace glooxd

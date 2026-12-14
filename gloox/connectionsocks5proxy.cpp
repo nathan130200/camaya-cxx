@@ -10,8 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
-
 #include "config.h"
 
 #include "gloox.h"
@@ -28,81 +26,83 @@
 
 #include <string.h>
 
-#if ( !defined( _WIN32 ) && !defined( _WIN32_WCE ) ) || defined( __SYMBIAN32__ )
-# include <netinet/in.h>
+#if (!defined(_WIN32) && !defined(_WIN32_WCE)) || defined(__SYMBIAN32__)
+#include <netinet/in.h>
 #endif
 
-#if defined( _WIN32 ) && !defined( __SYMBIAN32__ )
-# include <winsock.h>
-#elif defined( _WIN32_WCE )
-# include <winsock2.h>
+#if defined(_WIN32) && !defined(__SYMBIAN32__)
+#include <winsock.h>
+#elif defined(_WIN32_WCE)
+#include <winsock2.h>
 #endif
 
 namespace gloox
 {
 
-  ConnectionSOCKS5Proxy::ConnectionSOCKS5Proxy( ConnectionBase* connection,
-                                                const LogSink& logInstance,
-                                                const std::string& server,
-                                                int port, bool ip )
-    : ConnectionBase( 0 ), m_connection( connection ),
-      m_logInstance( logInstance ), m_s5state( S5StateDisconnected ), m_ip( ip )
+  ConnectionSOCKS5Proxy::ConnectionSOCKS5Proxy(ConnectionBase* connection,
+                                               const LogSink& logInstance,
+                                               const std::string& server, int port, bool ip)
+      : ConnectionBase(0), m_connection(connection), m_logInstance(logInstance),
+        m_s5state(S5StateDisconnected), m_ip(ip)
   {
-// FIXME check return value?
-    prep::idna( server, m_server );
+    // FIXME check return value?
+    prep::idna(server, m_server);
     m_port = port;
 
-    if( m_connection )
-      m_connection->registerConnectionDataHandler( this );
+    if (m_connection)
+      m_connection->registerConnectionDataHandler(this);
   }
 
-  ConnectionSOCKS5Proxy::ConnectionSOCKS5Proxy( ConnectionDataHandler* cdh,
-                                                ConnectionBase* connection,
-                                                const LogSink& logInstance,
-                                                const std::string& server,
-                                                int port, bool ip )
-    : ConnectionBase( cdh ), m_connection( connection ),
-      m_logInstance( logInstance ), m_s5state( S5StateDisconnected ), m_ip( ip )
+  ConnectionSOCKS5Proxy::ConnectionSOCKS5Proxy(ConnectionDataHandler* cdh,
+                                               ConnectionBase* connection,
+                                               const LogSink& logInstance,
+                                               const std::string& server, int port, bool ip)
+      : ConnectionBase(cdh), m_connection(connection), m_logInstance(logInstance),
+        m_s5state(S5StateDisconnected), m_ip(ip)
   {
-// FIXME check return value?
-    prep::idna( server, m_server );
+    // FIXME check return value?
+    prep::idna(server, m_server);
     m_port = port;
 
-    if( m_connection )
-      m_connection->registerConnectionDataHandler( this );
+    if (m_connection)
+      m_connection->registerConnectionDataHandler(this);
   }
 
   ConnectionSOCKS5Proxy::~ConnectionSOCKS5Proxy()
   {
-    if( m_connection )
+    if (m_connection)
       delete m_connection;
   }
 
   ConnectionBase* ConnectionSOCKS5Proxy::newInstance() const
   {
     ConnectionBase* conn = m_connection ? m_connection->newInstance() : 0;
-    return new ConnectionSOCKS5Proxy( m_handler, conn, m_logInstance, m_server, m_port, m_ip );
+    return new ConnectionSOCKS5Proxy(m_handler, conn, m_logInstance, m_server, m_port, m_ip);
   }
 
-  void ConnectionSOCKS5Proxy::setConnectionImpl( ConnectionBase* connection )
+  void ConnectionSOCKS5Proxy::setConnectionImpl(ConnectionBase* connection)
   {
-    if( m_connection )
+    if (connection == m_connection)
+      return;
+    if (m_connection)
       delete m_connection;
 
     m_connection = connection;
+    if (m_connection)
+      m_connection->registerConnectionDataHandler(this);
   }
 
   ConnectionError ConnectionSOCKS5Proxy::connect()
   {
-// FIXME CHECKME
-    if( m_connection && m_connection->state() == StateConnected && m_handler )
+    // FIXME CHECKME
+    if (m_connection && m_connection->state() == StateConnected && m_handler)
     {
       m_state = StateConnected;
       m_s5state = S5StateConnected;
       return ConnNoError;
     }
 
-    if( m_connection && m_handler )
+    if (m_connection && m_handler)
     {
       m_state = StateConnecting;
       m_s5state = S5StateConnecting;
@@ -114,40 +114,40 @@ namespace gloox
 
   void ConnectionSOCKS5Proxy::disconnect()
   {
-    if( m_connection )
+    if (m_connection)
       m_connection->disconnect();
     cleanup();
   }
 
-  ConnectionError ConnectionSOCKS5Proxy::recv( int timeout )
+  ConnectionError ConnectionSOCKS5Proxy::recv(int timeout)
   {
-    if( m_connection )
-      return m_connection->recv( timeout );
+    if (m_connection)
+      return m_connection->recv(timeout);
     else
       return ConnNotConnected;
   }
 
   ConnectionError ConnectionSOCKS5Proxy::receive()
   {
-    if( m_connection )
+    if (m_connection)
       return m_connection->receive();
     else
       return ConnNotConnected;
   }
 
-  bool ConnectionSOCKS5Proxy::send( const std::string& data )
+  bool ConnectionSOCKS5Proxy::send(const std::string& data)
   {
-//     if( m_s5state != S5StateConnected )
-//     {
-//       printf( "p data sent: " );
-//       const char* x = data.c_str();
-//       for( unsigned int i = 0; i < data.length(); ++i )
-//         printf( "%02X ", (const char)x[i] );
-//       printf( "\n" );
-//     }
+    //     if( m_s5state != S5StateConnected )
+    //     {
+    //       printf( "p data sent: " );
+    //       const char* x = data.c_str();
+    //       for( unsigned int i = 0; i < data.length(); ++i )
+    //         printf( "%02X ", (const char)x[i] );
+    //       printf( "\n" );
+    //     }
 
-    if( m_connection )
-      return m_connection->send( data );
+    if (m_connection)
+      return m_connection->send(data);
 
     return false;
   }
@@ -157,14 +157,14 @@ namespace gloox
     m_state = StateDisconnected;
     m_s5state = S5StateDisconnected;
 
-    if( m_connection )
+    if (m_connection)
       m_connection->cleanup();
   }
 
-  void ConnectionSOCKS5Proxy::getStatistics( long int &totalIn, long int &totalOut )
+  void ConnectionSOCKS5Proxy::getStatistics(long int& totalIn, long int& totalOut)
   {
-    if( m_connection )
-      m_connection->getStatistics( totalIn, totalOut );
+    if (m_connection)
+      m_connection->getStatistics(totalIn, totalOut);
     else
     {
       totalIn = 0;
@@ -172,106 +172,108 @@ namespace gloox
     }
   }
 
-  void ConnectionSOCKS5Proxy::handleReceivedData( const ConnectionBase* /*connection*/,
-                                                  const std::string& data )
+  void ConnectionSOCKS5Proxy::handleReceivedData(const ConnectionBase* /*connection*/,
+                                                 const std::string& data)
   {
-    if( !m_connection || !m_handler )
+    if (!m_connection || !m_handler)
       return;
 
-    if( m_s5state != S5StateConnected )
+    if (m_s5state != S5StateConnected)
       m_proxyHandshakeBuffer += data;
 
     ConnectionError connError = ConnNoError;
 
-    switch( m_s5state  )
+    switch (m_s5state)
     {
-      case S5StateConnecting:
-        if( m_proxyHandshakeBuffer.length() < 2 )
-          return;
+    case S5StateConnecting:
+      if (m_proxyHandshakeBuffer.length() < 2)
+        return;
 
-        if( m_proxyHandshakeBuffer.length() != 2 || m_proxyHandshakeBuffer[0] != 0x05 )
-          connError = ConnIoError;
+      if (m_proxyHandshakeBuffer.length() != 2 || m_proxyHandshakeBuffer[0] != 0x05)
+        connError = ConnIoError;
 
-        if( m_proxyHandshakeBuffer[1] == 0x00 ) // no auth
+      if (m_proxyHandshakeBuffer[1] == 0x00) // no auth
+      {
+        negotiate();
+      }
+      else if (m_proxyHandshakeBuffer[1] == 0x02 && !m_proxyUser.empty() &&
+               !m_proxyPwd.empty()) // user/password auth
+      {
+        m_logInstance.dbg(LogAreaClassConnectionSOCKS5Proxy,
+                          "authenticating to socks5 proxy as user " + m_proxyUser);
+        m_s5state = S5StateAuthenticating;
+        char* d = new char[3 + m_proxyUser.length() + m_proxyPwd.length()];
+        size_t pos = 0;
+        d[pos++] = 0x01;
+        d[pos++] = static_cast<char>(m_proxyUser.length());
+        strncpy(d + pos, m_proxyUser.c_str(), m_proxyUser.length());
+        pos += m_proxyUser.length();
+        d[pos++] = static_cast<char>(m_proxyPwd.length());
+        strncpy(d + pos, m_proxyPwd.c_str(), m_proxyPwd.length());
+        pos += m_proxyPwd.length();
+
+        if (!send(std::string(d, pos)))
         {
-          negotiate();
+          cleanup();
+          m_handler->handleDisconnect(this, ConnIoError);
         }
-        else if( m_proxyHandshakeBuffer[1] == 0x02 && !m_proxyUser.empty() && !m_proxyPwd.empty() ) // user/password auth
-        {
-          m_logInstance.dbg( LogAreaClassConnectionSOCKS5Proxy,
-                             "authenticating to socks5 proxy as user " + m_proxyUser );
-          m_s5state = S5StateAuthenticating;
-          char* d = new char[3 + m_proxyUser.length() + m_proxyPwd.length()];
-          size_t pos = 0;
-          d[pos++] = 0x01;
-          d[pos++] = static_cast<char>( m_proxyUser.length() );
-          strncpy( d + pos, m_proxyUser.c_str(), m_proxyUser.length() );
-          pos += m_proxyUser.length();
-          d[pos++] = static_cast<char>( m_proxyPwd.length() );
-          strncpy( d + pos, m_proxyPwd.c_str(), m_proxyPwd.length() );
-          pos += m_proxyPwd.length();
-
-          if( !send( std::string( d, pos ) ) )
-          {
-            cleanup();
-            m_handler->handleDisconnect( this, ConnIoError );
-          }
-          delete[] d;
-        }
+        delete[] d;
+      }
+      else
+      {
+        if (m_proxyHandshakeBuffer[1] == static_cast<char>(0xFF) && !m_proxyUser.empty() &&
+            !m_proxyPwd.empty())
+          connError = ConnProxyNoSupportedAuth;
         else
+          connError = ConnProxyAuthRequired;
+      }
+
+      m_proxyHandshakeBuffer = "";
+      break;
+    case S5StateNegotiating:
+      if (m_proxyHandshakeBuffer.length() < 6)
+        return;
+
+      if (m_proxyHandshakeBuffer.length() >= 6 && m_proxyHandshakeBuffer[0] == 0x05)
+      {
+        if (m_proxyHandshakeBuffer[1] == 0x00)
         {
-          if( m_proxyHandshakeBuffer[1] == static_cast<char>( 0xFF ) && !m_proxyUser.empty() && !m_proxyPwd.empty() )
-            connError = ConnProxyNoSupportedAuth;
-          else
-            connError = ConnProxyAuthRequired;
+          m_state = StateConnected;
+          m_s5state = S5StateConnected;
+          m_handler->handleConnect(this);
         }
+        else // connection refused
+          connError = ConnConnectionRefused;
+      }
+      else
+        connError = ConnIoError;
 
-        m_proxyHandshakeBuffer = "";
-        break;
-      case S5StateNegotiating:
-        if( m_proxyHandshakeBuffer.length() < 6 )
-          return;
+      m_proxyHandshakeBuffer = "";
+      break;
+    case S5StateAuthenticating:
+      if (m_proxyHandshakeBuffer.length() < 2)
+        return;
 
-        if( m_proxyHandshakeBuffer.length() >= 6 && m_proxyHandshakeBuffer[0] == 0x05 )
-        {
-          if( m_proxyHandshakeBuffer[1] == 0x00 )
-          {
-            m_state = StateConnected;
-            m_s5state = S5StateConnected;
-            m_handler->handleConnect( this );
-          }
-          else // connection refused
-            connError = ConnConnectionRefused;
-        }
-        else
-          connError = ConnIoError;
+      if (m_proxyHandshakeBuffer.length() == 2 && m_proxyHandshakeBuffer[0] == 0x01 &&
+          m_proxyHandshakeBuffer[1] == 0x00)
+        negotiate();
+      else
+        connError = ConnProxyAuthFailed;
 
-        m_proxyHandshakeBuffer = "";
-        break;
-      case S5StateAuthenticating:
-        if( m_proxyHandshakeBuffer.length() < 2 )
-          return;
-
-        if( m_proxyHandshakeBuffer.length() == 2 && m_proxyHandshakeBuffer[0] == 0x01 && m_proxyHandshakeBuffer[1] == 0x00 )
-          negotiate();
-        else
-          connError = ConnProxyAuthFailed;
-
-        m_proxyHandshakeBuffer = "";
-        break;
-      case S5StateConnected:
-        m_handler->handleReceivedData( this, data );
-        break;
-      default:
-        break;
+      m_proxyHandshakeBuffer = "";
+      break;
+    case S5StateConnected:
+      m_handler->handleReceivedData(this, data);
+      break;
+    default:
+      break;
     }
 
-    if( connError != ConnNoError )
+    if (connError != ConnNoError)
     {
       m_connection->disconnect();
-      m_handler->handleDisconnect( this, connError );
+      m_handler->handleDisconnect(this, connError);
     }
-
   }
 
   void ConnectionSOCKS5Proxy::negotiate()
@@ -284,20 +286,20 @@ namespace gloox
     d[pos++] = 0x00; // reserved
     int port = m_port;
     std::string server = m_server;
-    if( m_ip ) // IP address
+    if (m_ip) // IP address
     {
       d[pos++] = 0x01; // IPv4 address
       std::string s;
       const size_t j = server.length();
       size_t l = 0;
-      for( size_t k = 0; k < j && l < 4; ++k )
+      for (size_t k = 0; k < j && l < 4; ++k)
       {
-        if( server[k] != '.' )
+        if (server[k] != '.')
           s += server[k];
 
-        if( server[k] == '.' || k == j-1 )
+        if (server[k] == '.' || k == j - 1)
         {
-          d[pos++] = static_cast<char>( atoi( s.c_str() ) & 0xFF );
+          d[pos++] = static_cast<char>(atoi(s.c_str()) & 0xFF);
           s = EmptyString;
           ++l;
         }
@@ -305,82 +307,82 @@ namespace gloox
     }
     else // hostname
     {
-      if( port == -1 )
+      if (port == -1)
       {
-        const DNS::HostMap& servers = DNS::resolve( m_server, m_logInstance );
-        if( servers.size() )
+        const DNS::HostMap& servers = DNS::resolve(m_server, m_logInstance);
+        if (servers.size())
         {
-          const std::pair< std::string, int >& host = *servers.begin();
+          const std::pair<std::string, int>& host = *servers.begin();
           server = host.first;
           port = host.second;
         }
       }
       d[pos++] = 0x03; // hostname
-      d[pos++] = static_cast<char>( m_server.length() );
-      strncpy( d + pos, m_server.c_str(), m_server.length() );
+      d[pos++] = static_cast<char>(m_server.length());
+      strncpy(d + pos, m_server.c_str(), m_server.length());
       pos += m_server.length();
     }
-    int nport = htons( port );
-    d[pos++] = static_cast<char>( nport );
-    d[pos++] = static_cast<char>( nport >> 8 );
+    int nport = htons(port);
+    d[pos++] = static_cast<char>(nport);
+    d[pos++] = static_cast<char>(nport >> 8);
 
-    std::string message = "Requesting socks5 proxy connection to " + server + ":"
-        + util::int2string( port );
-    m_logInstance.dbg( LogAreaClassConnectionSOCKS5Proxy, message );
+    std::string message =
+        "Requesting socks5 proxy connection to " + server + ":" + util::int2string(port);
+    m_logInstance.dbg(LogAreaClassConnectionSOCKS5Proxy, message);
 
-    if( !send( std::string( d, pos ) ) )
+    if (!send(std::string(d, pos)))
     {
       cleanup();
-      m_handler->handleDisconnect( this, ConnIoError );
+      m_handler->handleDisconnect(this, ConnIoError);
     }
     delete[] d;
   }
 
-  void ConnectionSOCKS5Proxy::handleConnect( const ConnectionBase* /*connection*/ )
+  void ConnectionSOCKS5Proxy::handleConnect(const ConnectionBase* /*connection*/)
   {
-    if( m_connection )
+    if (m_connection)
     {
       std::string server = m_server;
       int port = m_port;
-      if( port == -1 )
+      if (port == -1)
       {
-        const DNS::HostMap& servers = DNS::resolve( m_server, m_logInstance );
-        if( !servers.empty() )
+        const DNS::HostMap& servers = DNS::resolve(m_server, m_logInstance);
+        if (!servers.empty())
         {
-          const std::pair< std::string, int >& host = *servers.begin();
+          const std::pair<std::string, int>& host = *servers.begin();
           server = host.first;
           port = host.second;
         }
       }
-      m_logInstance.dbg( LogAreaClassConnectionSOCKS5Proxy,
-                         "Attempting to negotiate socks5 proxy connection" );
+      m_logInstance.dbg(LogAreaClassConnectionSOCKS5Proxy,
+                        "Attempting to negotiate socks5 proxy connection");
 
       const bool auth = !m_proxyUser.empty() && !m_proxyPwd.empty();
       const char d[4] = {
-        0x05,                             // SOCKS version 5
-        static_cast<char>( auth ? 0x02    // two methods
-                                : 0x01 ), // one method
-        0x00,                             // method: no auth
-        0x02                              // method: username/password auth
+          0x05,                           // SOCKS version 5
+          static_cast<char>(auth ? 0x02   // two methods
+                                 : 0x01), // one method
+          0x00,                           // method: no auth
+          0x02                            // method: username/password auth
       };
 
-      if( !send( std::string( d, auth ? 4 : 3 ) ) )
+      if (!send(std::string(d, auth ? 4 : 3)))
       {
         cleanup();
-        if( m_handler )
-          m_handler->handleDisconnect( this, ConnIoError );
+        if (m_handler)
+          m_handler->handleDisconnect(this, ConnIoError);
       }
     }
   }
 
-  void ConnectionSOCKS5Proxy::handleDisconnect( const ConnectionBase* /*connection*/,
-                                                ConnectionError reason )
+  void ConnectionSOCKS5Proxy::handleDisconnect(const ConnectionBase* /*connection*/,
+                                               ConnectionError reason)
   {
     cleanup();
-    m_logInstance.dbg( LogAreaClassConnectionSOCKS5Proxy, "socks5 proxy connection closed" );
+    m_logInstance.dbg(LogAreaClassConnectionSOCKS5Proxy, "socks5 proxy connection closed");
 
-    if( m_handler )
-      m_handler->handleDisconnect( this, reason );
+    if (m_handler)
+      m_handler->handleDisconnect(this, reason);
   }
 
-}
+} // namespace gloox

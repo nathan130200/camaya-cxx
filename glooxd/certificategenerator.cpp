@@ -10,104 +10,65 @@
   This software is distributed without any warranty.
 */
 
-
 #include "certificategenerator.h"
-
 #include "config.h"
 
-#if defined( _WIN32 ) && !defined( __SYMBIAN32__ )
-#include <windows.h>
-#endif
-
+#include <cstdio>
+#include <limits>
+#include <memory>
 #ifdef HAVE_OPENSSL
 #include <openssl/pem.h>
-#include <openssl/conf.h>
-#include <openssl/x509v3.h>
-#ifndef OPENSSL_NO_ENGINE
-#include <openssl/engine.h>
-#endif
+#include <openssl/x509.h>
 #endif
 
 namespace glooxd
 {
-
   namespace util
   {
-
-//     bool generatePrivateKey( const std::string& path )
-//     {
-//       (void)path;
-//       return false;
-//     }
-
-    bool generateCertificate( const std::string& domain,
-                              const std::string& key,
-                              const std::string& path,
-                              int bits, int days, int serial )
+    bool generateCertificate(const std::string& domain, const std::string& key,
+                             const std::string& path, int bits, int days, int serial)
     {
-      if( domain.empty() || key.empty() || path.empty()
-          || bits < 1024 || days < 0 || serial <= 0 )
-      {
-        printf( "sth is wrong with the generated certificate\n" );
+      constexpr long secondsPerDay = 86400;
+      if (domain.empty() || key.empty() || path.empty() || bits < 1024 || days < 0 || serial <= 0 ||
+          days > std::numeric_limits<long>::max() / secondsPerDay)
         return false;
-      }
 
 #ifdef HAVE_OPENSSL
-
-      X509* x = X509_new();
-      FILE* fp = fopen( key.c_str(), "r" );
-      if( !fp )
+      using Bio = std::unique_ptr<BIO, decltype(&BIO_free)>;
+      Bio input(BIO_new_file(key.c_str(), "rb"), &BIO_free);
+      if (!input)
         return false;
 
-      EVP_PKEY* pk = PEM_read_PrivateKey( fp, 0, 0, 0 );
-      fclose( fp );
-      fp = 0;
-
-      if( !pk )
-      {
-        printf( "PEM_read_PrivateKey failed\n" );
-        return false;
-      }
-
-      if( !x )
-      {
-        printf( "X509_new failed\n" );
-        return false;
-      }
-
-      X509_set_version( x, 2 );
-      ASN1_INTEGER_set( X509_get_serialNumber( x ), serial );
-
-      X509_gmtime_adj( X509_get_notBefore( x ), 0 );
-      X509_gmtime_adj( X509_get_notAfter( x ),
-                       static_cast<long>( 60 * 60 * 24 * days ) );
-      X509_set_pubkey( x, pk );
-
-      X509_NAME* name = X509_get_subject_name( x );
-      X509_NAME_add_entry_by_txt( name, "CN", MBSTRING_ASC,
-                                  reinterpret_cast<const unsigned char*>( domain.c_str() ),
-                                  -1, -1, 0 );
-      X509_set_issuer_name( x, name );
-
-      if( !X509_sign( x, pk, EVP_sha1() ) )
-      {
-        printf( "X509_sign failed\n" );
-        return false;
-      }
-
-      fp = fopen( path.c_str(), "w" );
-      if( !fp )
+      std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> privateKey(
+          PEM_read_bio_PrivateKey(input.get(), nullptr, nullptr, nullptr), &EVP_PKEY_free);
+      std::unique_ptr<X509, decltype(&X509_free)> certificate(X509_new(), &X509_free);
+      if (!privateKey || !certificate)
         return false;
 
-      PEM_write_X509( fp, x );
-      fclose( fp );
-      return true;
+      X509* value = certificate.get();
+      if (X509_set_version(value, 2) != 1 ||
+          ASN1_INTEGER_set(X509_get_serialNumber(value), serial) != 1 ||
+          !X509_gmtime_adj(X509_getm_notBefore(value), 0) ||
+          !X509_gmtime_adj(X509_getm_notAfter(value), secondsPerDay * days) ||
+          X509_set_pubkey(value, privateKey.get()) != 1)
+        return false;
+
+      X509_NAME* name = X509_get_subject_name(value);
+      if (!name ||
+          X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_UTF8,
+                                     reinterpret_cast<const unsigned char*>(domain.c_str()), -1, -1,
+                                     0) != 1 ||
+          X509_set_issuer_name(value, name) != 1 ||
+          X509_sign(value, privateKey.get(), EVP_sha256()) <= 0)
+        return false;
+
+      Bio output(BIO_new_file(path.c_str(), "wb"), &BIO_free);
+      if (!output || PEM_write_bio_X509(output.get(), value) != 1)
+        return false;
+      return BIO_flush(output.get()) == 1;
 #else
-      printf( "no openssl!\n");
       return false;
 #endif
     }
-
-  }
-
-}
+  } // namespace util
+} // namespace glooxd

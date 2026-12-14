@@ -356,6 +356,7 @@
 #include "macros.h"
 
 #include <string>
+#include <cstdint>
 #include <list>
 #include <map>
 
@@ -639,9 +640,9 @@ namespace gloox
    */
   enum ConnectionState
   {
-    StateDisconnected,              /**< The client is in disconnected state. */
-    StateConnecting,                /**< The client is currently trying to establish a connection. */
-    StateConnected                  /**< The client is connected to the server but authentication is not
+    StateDisconnected, /**< The client is in disconnected state. */
+    StateConnecting,   /**< The client is currently trying to establish a connection. */
+    StateConnected     /**< The client is connected to the server but authentication is not
                                      * (yet) done. */
   };
 
@@ -651,30 +652,30 @@ namespace gloox
    */
   enum StreamEvent
   {
-    StreamEventConnecting,          /**< The Client is about to initaite the connection. */
-    StreamEventEncryption,          /**< The Client is about to negotiate encryption. */
-    StreamEventCompression,         /**< The Client is about to negotiate compression. */
-    StreamEventAuthentication,      /**< The Client is about to authenticate. */
-    StreamEventSessionInit,         /**< The Client is about to create a session. */
-    StreamEventResourceBinding,     /**< The Client is about to bind a resource to the stream. */
-    StreamEventSMEnable,            /**< The Client is about to request Stream Management (@xep{0198}).
+    StreamEventConnecting,      /**< The Client is about to initaite the connection. */
+    StreamEventEncryption,      /**< The Client is about to negotiate encryption. */
+    StreamEventCompression,     /**< The Client is about to negotiate compression. */
+    StreamEventAuthentication,  /**< The Client is about to authenticate. */
+    StreamEventSessionInit,     /**< The Client is about to create a session. */
+    StreamEventResourceBinding, /**< The Client is about to bind a resource to the stream. */
+    StreamEventSMEnable,        /**< The Client is about to request Stream Management (@xep{0198}).
                                      * @since 1.0.4 */
-    StreamEventSMResume,            /**< The Client is about to request resumption by means of Stream Management
+    StreamEventSMResume, /**< The Client is about to request resumption by means of Stream Management
                                      * (@xep{0198}).
                                      * @since 1.0.4 */
-    StreamEventSMResumed,           /**< The stream has successfully been resumed by means of Stream Management
+    StreamEventSMResumed, /**< The stream has successfully been resumed by means of Stream Management
                                      * (@xep{0198}).
                                      * @since 1.0.4 */
-    StreamEventSMEnableFailed,      /**< The attempt to enable Stream Management
+    StreamEventSMEnableFailed, /**< The attempt to enable Stream Management
                                      * (@xep{0198}) failed. This is not critical.
                                      * @since 1.0.4 */
-    StreamEventSMResumeFailed,      /**< The attempt to resume an aborted session by means of Stream Management
+    StreamEventSMResumeFailed, /**< The attempt to resume an aborted session by means of Stream Management
                                      * (@xep{0198}) failed. This is not critical.
                                      * @since 1.0.4 */
-    StreamEventSessionCreation,     /**< The Client is about to create a session.
+    StreamEventSessionCreation, /**< The Client is about to create a session.
                                      * @since 0.9.1 */
-    StreamEventRoster,              /**< The Client is about to request the roster. */
-    StreamEventFinished             /**< The log-in phase is completed. */
+    StreamEventRoster,          /**< The Client is about to request the roster. */
+    StreamEventFinished         /**< The log-in phase is completed. */
   };
 
   /**
@@ -682,37 +683,37 @@ namespace gloox
    */
   enum ConnectionError
   {
-    ConnNoError,                    /**< Not really an error. Everything went just fine. */
-    ConnStreamError,                /**< A stream error occured. The stream has been closed.
+    ConnNoError,              /**< Not really an error. Everything went just fine. */
+    ConnStreamError,          /**< A stream error occured. The stream has been closed.
                                      * Use ClientBase::streamError() to find the reason. */
-    ConnStreamVersionError,         /**< The incoming stream's version is not supported */
-    ConnStreamClosed,               /**< The stream has been closed (by the server). */
-    ConnProxyAuthRequired,          /**< The HTTP/SOCKS5 proxy requires authentication.
+    ConnStreamVersionError,   /**< The incoming stream's version is not supported */
+    ConnStreamClosed,         /**< The stream has been closed (by the server). */
+    ConnProxyAuthRequired,    /**< The HTTP/SOCKS5 proxy requires authentication.
                                      * @since 0.9 */
-    ConnProxyAuthFailed,            /**< HTTP/SOCKS5 proxy authentication failed.
+    ConnProxyAuthFailed,      /**< HTTP/SOCKS5 proxy authentication failed.
                                      * @since 0.9 */
-    ConnProxyNoSupportedAuth,       /**< The HTTP/SOCKS5 proxy requires an unsupported auth mechanism.
+    ConnProxyNoSupportedAuth, /**< The HTTP/SOCKS5 proxy requires an unsupported auth mechanism.
                                      * @since 0.9 */
-    ConnIoError,                    /**< An I/O error occured. */
-    ConnParseError,                 /**< An XML parse error occurred. */
-    ConnConnectionRefused,          /**< The connection was refused by the server (on the socket level).
+    ConnIoError,              /**< An I/O error occured. */
+    ConnParseError,           /**< An XML parse error occurred. */
+    ConnConnectionRefused,    /**< The connection was refused by the server (on the socket level).
                                      * @since 0.9 */
-    ConnDnsError,                   /**< Resolving the server's hostname failed.
+    ConnDnsError,             /**< Resolving the server's hostname failed.
                                      * @since 0.9 */
-    ConnOutOfMemory,                /**< Out of memory. Uhoh. */
-    ConnNoSupportedAuth,            /**< The auth mechanisms the server offers are not supported
+    ConnOutOfMemory,          /**< Out of memory. Uhoh. */
+    ConnNoSupportedAuth,      /**< The auth mechanisms the server offers are not supported
                                      * or the server offered no auth mechanisms at all. */
-    ConnTlsFailed,                  /**< The server's certificate could not be verified or the TLS
+    ConnTlsFailed,            /**< The server's certificate could not be verified or the TLS
                                      * handshake did not complete successfully. */
-    ConnTlsNotAvailable,            /**< The server didn't offer TLS while it was set to be required,
+    ConnTlsNotAvailable,      /**< The server didn't offer TLS while it was set to be required,
                                      * or TLS was not compiled in.
                                      * @since 0.9.4 */
-    ConnCompressionFailed,          /**< Negotiating/initializing compression failed.
+    ConnCompressionFailed,    /**< Negotiating/initializing compression failed.
                                      * @since 0.9 */
-    ConnAuthenticationFailed,       /**< Authentication failed. Username/password wrong or account does
+    ConnAuthenticationFailed, /**< Authentication failed. Username/password wrong or account does
                                      * not exist. Use ClientBase::authError() to find the reason. */
-    ConnUserDisconnected,           /**< The user (or higher-level protocol) requested a disconnect. */
-    ConnNotConnected                /**< There is no active connection. */
+    ConnUserDisconnected,     /**< The user (or higher-level protocol) requested a disconnect. */
+    ConnNotConnected          /**< There is no active connection. */
   };
 
   /**
@@ -720,9 +721,9 @@ namespace gloox
    */
   enum TLSPolicy
   {
-    TLSDisabled,                    /**< Don't use TLS. */
-    TLSOptional,                    /**< Use TLS if compiled in and offered by the server. */
-    TLSRequired                     /**< Don't attempt to log in if the server didn't offer TLS
+    TLSDisabled, /**< Don't use TLS. */
+    TLSOptional, /**< Use TLS if compiled in and offered by the server. */
+    TLSRequired  /**< Don't attempt to log in if the server didn't offer TLS
                                      * or if TLS was not compiled in. Disconnect error will be
                                      * ConnTlsNotAvailable. */
   };
@@ -732,20 +733,21 @@ namespace gloox
    */
   enum StreamFeature
   {
-    StreamFeatureBind                  =    1, /**< The server supports resource binding. */
-    StreamFeatureUnbind                =    2, /**< The server supports binding multiple resources. */
-    StreamFeatureSession               =    4, /**< The server supports sessions. */
-    StreamFeatureStartTls              =    8, /**< The server supports &lt;starttls&gt;. */
-    StreamFeatureIqRegister            =   16, /**< The server supports @xep{0077} (In-Band
+    StreamFeatureBind = 1,               /**< The server supports resource binding. */
+    StreamFeatureUnbind = 2,             /**< The server supports binding multiple resources. */
+    StreamFeatureSession = 4,            /**< The server supports sessions. */
+    StreamFeatureStartTls = 8,           /**< The server supports &lt;starttls&gt;. */
+    StreamFeatureIqRegister = 16,        /**< The server supports @xep{0077} (In-Band
                                                 * Registration). */
-    StreamFeatureIqAuth                =   32, /**< The server supports @xep{0078} (Non-SASL
+    StreamFeatureIqAuth = 32,            /**< The server supports @xep{0078} (Non-SASL
                                                 * Authentication). */
-    StreamFeatureCompressZlib          =   64, /**< The server supports @xep{0138} (Stream
+    StreamFeatureCompressZlib = 64,      /**< The server supports @xep{0138} (Stream
                                                 * Compression) (Zlib). */
-    StreamFeatureCompressDclz          =  128, /**< The server supports @xep{0138} (Stream
+    StreamFeatureCompressDclz = 128,     /**< The server supports @xep{0138} (Stream
                                                 * Compression) (LZW/DCLZ). */
-    StreamFeatureStreamManagement      =  256, /**< The server supports @xep{0198} (Stream Management). */
-    StreamFeatureClientStateIndication =  512  /**< The server supports @xep{0352} (Client State Indication). */
+    StreamFeatureStreamManagement = 256, /**< The server supports @xep{0198} (Stream Management). */
+    StreamFeatureClientStateIndication =
+        512 /**< The server supports @xep{0352} (Client State Indication). */
     // SaslMechanism below must be adjusted accordingly.
   };
 
@@ -755,17 +757,17 @@ namespace gloox
   // must be adjusted with changes to StreamFeature enum above
   enum SaslMechanism
   {
-    SaslMechNone          =      0, /**< Invalid SASL Mechanism. */
-    SaslMechScramSha1     =   1024, /**< SASL SCRAM-SHA-1 accroding to RFC 5801 */
-    SaslMechScramSha1Plus =   2048, /**< SASL SCRAM-SHA-1-PLUS accroding to RFC 5801 */
-    SaslMechDigestMd5     =   4096, /**< SASL Digest-MD5 according to RFC 2831. */
-    SaslMechPlain         =   8192, /**< SASL PLAIN according to RFC 2595 Section 6. */
-    SaslMechAnonymous     =  16384, /**< SASL ANONYMOUS according to draft-ietf-sasl-anon-05.txt/
+    SaslMechNone = 0,             /**< Invalid SASL Mechanism. */
+    SaslMechScramSha1 = 1024,     /**< SASL SCRAM-SHA-1 accroding to RFC 5801 */
+    SaslMechScramSha1Plus = 2048, /**< SASL SCRAM-SHA-1-PLUS accroding to RFC 5801 */
+    SaslMechDigestMd5 = 4096,     /**< SASL Digest-MD5 according to RFC 2831. */
+    SaslMechPlain = 8192,         /**< SASL PLAIN according to RFC 2595 Section 6. */
+    SaslMechAnonymous = 16384,    /**< SASL ANONYMOUS according to draft-ietf-sasl-anon-05.txt/
                                      * RFC 2245 Section 6. */
-    SaslMechExternal      =  32768, /**< SASL EXTERNAL according to RFC 2222 Section 7.4. */
-    SaslMechGssapi        =  65536, /**< SASL GSSAPI (Win32 only). */
-    SaslMechNTLM          = 131072, /**< SASL NTLM (Win32 only). */
-    SaslMechAll           = 262143  /**< Includes all supported SASL mechanisms. */
+    SaslMechExternal = 32768,     /**< SASL EXTERNAL according to RFC 2222 Section 7.4. */
+    SaslMechGssapi = 65536,       /**< SASL GSSAPI (Win32 only). */
+    SaslMechNTLM = 131072,        /**< SASL NTLM (Win32 only). */
+    SaslMechAll = 262143          /**< Includes all supported SASL mechanisms. */
   };
 
   /**
@@ -773,79 +775,79 @@ namespace gloox
    */
   enum StreamError
   {
-    StreamErrorBadFormat,           /**< The entity has sent XML that cannot be processed;
+    StreamErrorBadFormat,          /**< The entity has sent XML that cannot be processed;
                                      * this error MAY be used instead of the more specific XML-related
                                      * errors, such as &lt;bad-namespace-prefix/&gt;, &lt;invalid-xml/&gt;,
                                      * &lt;restricted-xml/&gt;, &lt;unsupported-encoding/&gt;, and
                                      * &lt;not-well-formed/&gt;, although the more specific errors are
                                      * preferred. */
-    StreamErrorBadNamespacePrefix,  /**< The entity has sent a namespace prefix that is unsupported, or has
+    StreamErrorBadNamespacePrefix, /**< The entity has sent a namespace prefix that is unsupported, or has
                                      * sent no namespace prefix on an element that requires such a prefix
                                      * (see XML Namespace Names and Prefixes (Section 11.2)). */
-    StreamErrorConflict,            /**< The server is closing the active stream for this entity because a
+    StreamErrorConflict, /**< The server is closing the active stream for this entity because a
                                      * new stream has been initiated that conflicts with the existing
                                      * stream. */
-    StreamErrorConnectionTimeout,   /**< The entity has not generated any traffic over the stream for some
+    StreamErrorConnectionTimeout, /**< The entity has not generated any traffic over the stream for some
                                      * period of time (configurable according to a local service policy).*/
-    StreamErrorHostGone,            /**< the value of the 'to' attribute provided by the initiating entity
+    StreamErrorHostGone,    /**< the value of the 'to' attribute provided by the initiating entity
                                      * in the stream header corresponds to a hostname that is no longer
                                      * hosted by the server.*/
-    StreamErrorHostUnknown,         /**< The value of the 'to' attribute provided by the initiating entity
+    StreamErrorHostUnknown, /**< The value of the 'to' attribute provided by the initiating entity
                                      * in the stream header does not correspond to a hostname that is hosted
                                      * by the server. */
-    StreamErrorImproperAddressing,  /**< A stanza sent between two servers lacks a 'to' or 'from' attribute
+    StreamErrorImproperAddressing, /**< A stanza sent between two servers lacks a 'to' or 'from' attribute
                                      * (or the attribute has no value). */
     StreamErrorInternalServerError, /**< the server has experienced a misconfiguration or an
                                      * otherwise-undefined internal error that prevents it from servicing the
                                      * stream. */
-    StreamErrorInvalidFrom,         /**< The JID or hostname provided in a 'from' address does not match an
+    StreamErrorInvalidFrom, /**< The JID or hostname provided in a 'from' address does not match an
                                      * authorized JID or validated domain negotiated between servers via SASL
                                      * or dialback, or between a client and a server via authentication and
                                      * resource binding.*/
-    StreamErrorInvalidId,           /**< The stream ID or dialback ID is invalid or does not match an ID
+    StreamErrorInvalidId,   /**< The stream ID or dialback ID is invalid or does not match an ID
                                      * previously provided. */
-    StreamErrorInvalidNamespace,    /**< The streams namespace name is something other than
+    StreamErrorInvalidNamespace, /**< The streams namespace name is something other than
                                      * "http://etherx.jabber.org/streams" or the dialback namespace name is
                                      * something other than "jabber:server:dialback" (see XML Namespace Names
                                      * and Prefixes (Section 11.2)). */
-    StreamErrorInvalidXml,          /**< The entity has sent invalid XML over the stream to a server that
+    StreamErrorInvalidXml,    /**< The entity has sent invalid XML over the stream to a server that
                                      * performs validation (see Validation (Section 11.3)). */
-    StreamErrorNotAuthorized,       /**< The entity has attempted to send data before the stream has been
+    StreamErrorNotAuthorized, /**< The entity has attempted to send data before the stream has been
                                      * authenticated, or otherwise is not authorized to perform an action
                                      * related to stream negotiation; the receiving entity MUST NOT process
                                      * the offending stanza before sending the stream error. */
-    StreamErrorPolicyViolation,     /**< The entity has violated some local service policy; the server MAY
+    StreamErrorPolicyViolation, /**< The entity has violated some local service policy; the server MAY
                                      * choose to specify the policy in the &lt;text/&gt;  element or an
                                      * application-specific condition element. */
-    StreamErrorRemoteConnectionFailed,/**< The server is unable to properly connect to a remote entity that
+    StreamErrorRemoteConnectionFailed, /**< The server is unable to properly connect to a remote entity that
                                      * is required for authentication or authorization. */
-    StreamErrorResourceConstraint,  /**< the server lacks the system resources necessary to service the
+    StreamErrorResourceConstraint, /**< the server lacks the system resources necessary to service the
                                      * stream. */
-    StreamErrorRestrictedXml,       /**< The entity has attempted to send restricted XML features such as a
+    StreamErrorRestrictedXml, /**< The entity has attempted to send restricted XML features such as a
                                      * comment, processing instruction, DTD, entity reference, or unescaped
                                      * character (see Restrictions (Section 11.1)). */
-    StreamErrorSeeOtherHost,        /**< The server will not provide service to the initiating entity but is
+    StreamErrorSeeOtherHost, /**< The server will not provide service to the initiating entity but is
                                      * redirecting traffic to another host; the server SHOULD specify the
                                      * alternate hostname or IP address (which MUST be a valid domain
                                      * identifier) as the XML character data of the &lt;see-other-host/&gt;
                                      * element. */
-    StreamErrorSystemShutdown,      /**< The server is being shut down and all active streams are being
+    StreamErrorSystemShutdown, /**< The server is being shut down and all active streams are being
                                      * closed. */
-    StreamErrorUndefinedCondition,  /**< The error condition is not one of those defined by the other
+    StreamErrorUndefinedCondition, /**< The error condition is not one of those defined by the other
                                      * conditions in this list; this error condition SHOULD be used only in
                                      * conjunction with an application-specific condition. */
     StreamErrorUnsupportedEncoding, /**< The initiating entity has encoded the stream in an encoding that is
                                      * not supported by the server (see Character Encoding (Section 11.5)).
                                      */
-    StreamErrorUnsupportedStanzaType,/**< The initiating entity has sent a first-level child of the stream
+    StreamErrorUnsupportedStanzaType, /**< The initiating entity has sent a first-level child of the stream
                                      * that is not supported by the server. */
-    StreamErrorUnsupportedVersion,  /**< The value of the 'version' attribute provided by the initiating
+    StreamErrorUnsupportedVersion, /**< The value of the 'version' attribute provided by the initiating
                                      * entity in the stream header specifies a version of XMPP that is not
                                      * supported by the server; the server MAY specify the version(s) it
                                      * supports in the &lt;text/&gt; element. */
-    StreamErrorXmlNotWellFormed,    /**< The initiating entity has sent XML that is not well-formed as
+    StreamErrorXmlNotWellFormed, /**< The initiating entity has sent XML that is not well-formed as
                                      * defined by [XML]. */
-    StreamErrorUndefined            /**< An undefined/unknown error occured. Also used if a diconnect was
+    StreamErrorUndefined /**< An undefined/unknown error occured. Also used if a diconnect was
                                      * user-initiated. Also set before and during a established connection
                                      * (where obviously no error occured). */
   };
@@ -855,13 +857,13 @@ namespace gloox
    */
   enum StanzaErrorType
   {
-    StanzaErrorTypeAuth,            /**< Retry after providing credentials. */
-    StanzaErrorTypeCancel,          /**< Do not retry (the error is unrecoverable). */
-    StanzaErrorTypeContinue,        /**< Proceed (the condition was only a warning). */
-    StanzaErrorTypeModify,          /**< Retry after changing the data sent. */
+    StanzaErrorTypeAuth,     /**< Retry after providing credentials. */
+    StanzaErrorTypeCancel,   /**< Do not retry (the error is unrecoverable). */
+    StanzaErrorTypeContinue, /**< Proceed (the condition was only a warning). */
+    StanzaErrorTypeModify,   /**< Retry after changing the data sent. */
 
-    StanzaErrorTypeWait,            /**< Retry after waiting (the error is temporary). */
-    StanzaErrorTypeUndefined        /**< No error. */
+    StanzaErrorTypeWait,     /**< Retry after waiting (the error is temporary). */
+    StanzaErrorTypeUndefined /**< No error. */
   };
 
   /**
@@ -871,116 +873,116 @@ namespace gloox
   enum StanzaError
   {
 
-    StanzaErrorBadRequest,          /**< The sender has sent XML that is malformed or that cannot be
+    StanzaErrorBadRequest, /**< The sender has sent XML that is malformed or that cannot be
                                      * processed (e.g., an IQ stanza that includes an unrecognized value
                                      * of the 'type' attribute); the associated error type SHOULD be
                                      * "modify". */
-    StanzaErrorConflict,            /**< Access cannot be granted because an existing resource or session
+    StanzaErrorConflict,   /**< Access cannot be granted because an existing resource or session
                                      * exists with the same name or address; the associated error type
                                      * SHOULD be "cancel". */
-    StanzaErrorFeatureNotImplemented,/**< The feature requested is not implemented by the recipient or
+    StanzaErrorFeatureNotImplemented, /**< The feature requested is not implemented by the recipient or
                                       * server and therefore cannot be processed; the associated error
                                       * type SHOULD be "cancel". */
-    StanzaErrorForbidden,           /**< The requesting entity does not possess the required permissions to
+    StanzaErrorForbidden, /**< The requesting entity does not possess the required permissions to
                                      * perform the action; the associated error type SHOULD be "auth". */
-    StanzaErrorGone,                /**< The recipient or server can no longer be contacted at this address
+    StanzaErrorGone,      /**< The recipient or server can no longer be contacted at this address
                                      * (the error stanza MAY contain a new address in the XML character data
                                      * of the &lt;gone/&gt; element); the associated error type SHOULD be
                                      * "modify". */
     StanzaErrorInternalServerError, /**< The server could not process the stanza because of a
                                      * misconfiguration or an otherwise-undefined internal server error; the
                                      * associated error type SHOULD be "wait". */
-    StanzaErrorItemNotFound,        /**< The addressed JID or item requested cannot be found; the associated
+    StanzaErrorItemNotFound, /**< The addressed JID or item requested cannot be found; the associated
                                      * error type SHOULD be "cancel". */
-    StanzaErrorJidMalformed,        /**< The sending entity has provided or communicated an XMPP address
+    StanzaErrorJidMalformed,  /**< The sending entity has provided or communicated an XMPP address
                                      * (e.g., a value of the 'to' attribute) or aspect thereof (e.g., a
                                      * resource identifier) that does not adhere to the syntax defined in
                                      * Addressing Scheme (Section 3); the associated error type SHOULD be
                                      * "modify". */
-    StanzaErrorNotAcceptable,       /**< The recipient or server understands the request but is refusing to
+    StanzaErrorNotAcceptable, /**< The recipient or server understands the request but is refusing to
                                      * process it because it does not meet criteria defined by the recipient
                                      * or server (e.g., a local policy regarding acceptable words in
                                      * messages); the associated error type SHOULD be "modify". */
-    StanzaErrorNotAllowed,          /**< The recipient or server does not allow any entity to perform the
+    StanzaErrorNotAllowed,    /**< The recipient or server does not allow any entity to perform the
                                      * action; the associated error type SHOULD be "cancel". */
-    StanzaErrorNotAuthorized,       /**< The sender must provide proper credentials before being allowed to
+    StanzaErrorNotAuthorized, /**< The sender must provide proper credentials before being allowed to
                                      * perform the action, or has provided impreoper credentials; the
                                      * associated error type should be "auth". */
-    StanzaErrorNotModified,         /**< The item requested has not changed since it was last requested;
+    StanzaErrorNotModified,   /**< The item requested has not changed since it was last requested;
                                      * the associated error type SHOULD be "continue". */
-    StanzaErrorPaymentRequired,     /**< The requesting entity is not authorized to access the requested
+    StanzaErrorPaymentRequired, /**< The requesting entity is not authorized to access the requested
                                      * service because payment is required; the associated error type SHOULD
                                      * be "auth". */
-    StanzaErrorRecipientUnavailable,/**< The intended recipient is temporarily unavailable; the associated
+    StanzaErrorRecipientUnavailable, /**< The intended recipient is temporarily unavailable; the associated
                                      * error type SHOULD be "wait" (note: an application MUST NOT return
                                      * this error if doing so would provide information about the intended
                                      * recipient's network availability to an entity that is not authorized
                                      * to know such information). */
-    StanzaErrorRedirect,            /**< The recipient or server is redirecting requests for this
+    StanzaErrorRedirect,             /**< The recipient or server is redirecting requests for this
                                      * information to another entity, usually temporarily (the error
                                      * stanza SHOULD contain the alternate address, which MUST be a valid
                                      * JID, in the XML character data of the &lt;redirect/&gt; element);
                                      * the associated error type SHOULD be "modify". */
-    StanzaErrorRegistrationRequired,/**< The requesting entity is not authorized to access the requested
+    StanzaErrorRegistrationRequired, /**< The requesting entity is not authorized to access the requested
                                      * service because registration is required; the associated error type
                                      * SHOULD be "auth". */
-    StanzaErrorRemoteServerNotFound,/**< A remote server or service specified as part or all of the JID of
+    StanzaErrorRemoteServerNotFound, /**< A remote server or service specified as part or all of the JID of
                                      * the intended recipient does not exist; the associated error type
                                      * SHOULD be "cancel". */
     StanzaErrorRemoteServerTimeout, /**< A remote server or service specified as part or all of the JID of
                                      * the intended recipient (or required to fulfill a request) could not
                                      * be contacted within a reasonable amount of time; the associated error
                                      * type SHOULD be "wait". */
-    StanzaErrorResourceConstraint,  /**< The server or recipient lacks the system resources necessary to
+    StanzaErrorResourceConstraint, /**< The server or recipient lacks the system resources necessary to
                                      * service the request; the associated error type SHOULD be "wait". */
-    StanzaErrorServiceUnavailable,  /**< The server or recipient does not currently provide the requested
+    StanzaErrorServiceUnavailable, /**< The server or recipient does not currently provide the requested
                                      * service; the associated error type SHOULD be "cancel". */
-    StanzaErrorSubscribtionRequired,/**< The requesting entity is not authorized to access the requested
+    StanzaErrorSubscribtionRequired, /**< The requesting entity is not authorized to access the requested
                                      * service because a subscription is required; the associated error type
                                      * SHOULD be "auth". */
-    StanzaErrorUndefinedCondition,  /**< The error condition is not one of those defined by the other
+    StanzaErrorUndefinedCondition, /**< The error condition is not one of those defined by the other
                                      * conditions in this list; any error type may be associated with this
                                      * condition, and it SHOULD be used only in conjunction with an
                                      * application-specific condition. */
-    StanzaErrorUnexpectedRequest,   /**< The recipient or server understood the request but was not
+    StanzaErrorUnexpectedRequest,  /**< The recipient or server understood the request but was not
                                      * expecting it at this time (e.g., the request was out of order);
                                      * the associated error type SHOULD be "wait". */
-    StanzaErrorUnknownSender,       /**< The stanza 'from' address specified by a connected client is not
+    StanzaErrorUnknownSender, /**< The stanza 'from' address specified by a connected client is not
                                      * valid for the stream (e.g., the stanza does not include a 'from'
                                      * address when multiple resources are bound to the stream); the
                                      * associated error type SHOULD be "modify".*/
-    StanzaErrorUndefined            /**< No stanza error occured. */
+    StanzaErrorUndefined      /**< No stanza error occured. */
   };
 
   /**
    * Describes the possible 'available presence' types.
    */
-//   enum Presence
-//   {
-//     PresenceUnknown,                /**< Unknown status. */
-//     PresenceAvailable,              /**< The entity or resource is online and available. */
-//     PresenceChat,                   /**< The entity or resource is actively interested in chatting. */
-//     PresenceAway,                   /**< The entity or resource is temporarily away. */
-//     PresenceDnd,                    /**< The entity or resource is busy (dnd = "Do Not Disturb"). */
-//     PresenceXa,                     /**< The entity or resource is away for an extended period (xa =
-//                                      * "eXtended Away"). */
-//     PresenceUnavailable             /**< The entity or resource is offline. */
-//   };
+  //   enum Presence
+  //   {
+  //     PresenceUnknown,                /**< Unknown status. */
+  //     PresenceAvailable,              /**< The entity or resource is online and available. */
+  //     PresenceChat,                   /**< The entity or resource is actively interested in chatting. */
+  //     PresenceAway,                   /**< The entity or resource is temporarily away. */
+  //     PresenceDnd,                    /**< The entity or resource is busy (dnd = "Do Not Disturb"). */
+  //     PresenceXa,                     /**< The entity or resource is away for an extended period (xa =
+  //                                      * "eXtended Away"). */
+  //     PresenceUnavailable             /**< The entity or resource is offline. */
+  //   };
 
   /**
    * Describes the verification results of a certificate.
    */
   enum CertStatus
   {
-    CertOk               =  0,      /**< The certificate is valid and trusted. */
-    CertInvalid          =  1,      /**< The certificate is not trusted. */
-    CertSignerUnknown    =  2,      /**< The certificate hasn't got a known issuer. */
-    CertRevoked          =  4,      /**< The certificate has been revoked. */
-    CertExpired          =  8,      /**< The certificate has expired. */
-    CertNotActive        = 16,      /**< The certifiacte is not yet active. */
-    CertWrongPeer        = 32,      /**< The certificate has not been issued for the
+    CertOk = 0,            /**< The certificate is valid and trusted. */
+    CertInvalid = 1,       /**< The certificate is not trusted. */
+    CertSignerUnknown = 2, /**< The certificate hasn't got a known issuer. */
+    CertRevoked = 4,       /**< The certificate has been revoked. */
+    CertExpired = 8,       /**< The certificate has expired. */
+    CertNotActive = 16,    /**< The certifiacte is not yet active. */
+    CertWrongPeer = 32,    /**< The certificate has not been issued for the
                                      * peer we're connected to. */
-    CertSignerNotCa      = 64       /**< The signer is not a CA. */
+    CertSignerNotCa = 64   /**< The signer is not a CA. */
   };
 
   /**
@@ -988,20 +990,20 @@ namespace gloox
    */
   struct CertInfo
   {
-    int status;                     /**< Bitwise or'ed CertStatus or CertOK. */
-    bool chain;                     /**< Determines whether the cert chain verified ok. */
-    std::string issuer;             /**< The name of the issuing entity.*/
-    std::string server;             /**< The server the certificate has been issued for. */
-    int date_from;                  /**< The date from which onwards the certificate is valid
+    int status;              /**< Bitwise or'ed CertStatus or CertOK. */
+    bool chain;              /**< Determines whether the cert chain verified ok. */
+    std::string issuer;      /**< The name of the issuing entity.*/
+    std::string server;      /**< The server the certificate has been issued for. */
+    std::int64_t date_from;  /**< The date from which onwards the certificate is valid
                                      * (UNIX timestamp; UTC).
-                                     * @todo Change type to time_t or long? */
-    int date_to;                    /**< The date up to which the certificate is valid
+                                     * Stored as a signed 64-bit timestamp on every platform. */
+    std::int64_t date_to;    /**< The date up to which the certificate is valid
                                      * (UNIX timestamp; UTC).
-                                     * @todo Change type to time_t or long? */
-    std::string protocol;           /**< The encryption protocol used for the connection. */
-    std::string cipher;             /**< The cipher used for the connection. */
-    std::string mac;                /**< The MAC used for the connection. */
-    std::string compression;        /**< The compression used for the connection. */
+                                     * Stored as a signed 64-bit timestamp on every platform. */
+    std::string protocol;    /**< The encryption protocol used for the connection. */
+    std::string cipher;      /**< The cipher used for the connection. */
+    std::string mac;         /**< The MAC used for the connection. */
+    std::string compression; /**< The compression used for the connection. */
   };
 
   /**
@@ -1009,41 +1011,41 @@ namespace gloox
    */
   enum AuthenticationError
   {
-    AuthErrorUndefined,             /**< No error occurred, or error condition is unknown. */
-    SaslAborted,                    /**< The receiving entity acknowledges an &lt;abort/&gt; element sent
+    AuthErrorUndefined,    /**< No error occurred, or error condition is unknown. */
+    SaslAborted,           /**< The receiving entity acknowledges an &lt;abort/&gt; element sent
                                      * by the initiating entity; sent in reply to the &lt;abort/&gt;
                                      * element. */
-    SaslIncorrectEncoding,          /**< The data provided by the initiating entity could not be processed
+    SaslIncorrectEncoding, /**< The data provided by the initiating entity could not be processed
                                      * because the [BASE64] encoding is incorrect (e.g., because the encoding
                                      * does not adhere to the definition in Section 3 of [BASE64]); sent in
                                      * reply to a &lt;response/&gt; element or an &lt;auth/&gt; element with
                                      * initial response data. */
-    SaslInvalidAuthzid,             /**< The authzid provided by the initiating entity is invalid, either
+    SaslInvalidAuthzid,    /**< The authzid provided by the initiating entity is invalid, either
                                      * because it is incorrectly formatted or because the initiating entity
                                      * does not have permissions to authorize that ID; sent in reply to a
                                      * &lt;response/&gt; element or an &lt;auth/&gt; element with initial
                                      * response data.*/
-    SaslInvalidMechanism,           /**< The initiating entity did not provide a mechanism or requested a
+    SaslInvalidMechanism,  /**< The initiating entity did not provide a mechanism or requested a
                                      * mechanism that is not supported by the receiving entity; sent in reply
                                      * to an &lt;auth/&gt; element. */
-    SaslMalformedRequest,           /**< The request is malformed (e.g., the &lt;auth/&gt; element includes
+    SaslMalformedRequest,  /**< The request is malformed (e.g., the &lt;auth/&gt; element includes
                                      * an initial response but the mechanism does not allow that); sent in
                                      * reply to an &lt;abort/&gt;, &lt;auth/&gt;, &lt;challenge/&gt;, or
                                      * &lt;response/&gt; element. */
-    SaslMechanismTooWeak,           /**< The mechanism requested by the initiating entity is weaker than
+    SaslMechanismTooWeak,  /**< The mechanism requested by the initiating entity is weaker than
                                      * server policy permits for that initiating entity; sent in reply to a
                                      * &lt;response/&gt; element or an &lt;auth/&gt; element with initial
                                      * response data. */
-    SaslNotAuthorized,              /**< The authentication failed because the initiating entity did not
+    SaslNotAuthorized,     /**< The authentication failed because the initiating entity did not
                                      * provide valid credentials (this includes but is not limited to the
                                      * case of an unknown username); sent in reply to a &lt;response/&gt;
                                      * element or an &lt;auth/&gt; element with initial response data. */
-    SaslTemporaryAuthFailure,       /**< The authentication failed because of a temporary error condition
+    SaslTemporaryAuthFailure, /**< The authentication failed because of a temporary error condition
                                      * within the receiving entity; sent in reply to an &lt;auth/&gt; element
                                      * or &lt;response/&gt; element. */
-    NonSaslConflict,                /**< @xep{0078}: Resource Conflict */
-    NonSaslNotAcceptable,           /**< @xep{0078}: Required Information Not Provided */
-    NonSaslNotAuthorized            /**< @xep{0078}: Incorrect Credentials */
+    NonSaslConflict,          /**< @xep{0078}: Resource Conflict */
+    NonSaslNotAcceptable,     /**< @xep{0078}: Required Information Not Provided */
+    NonSaslNotAuthorized      /**< @xep{0078}: Incorrect Credentials */
   };
 
   /**
@@ -1051,26 +1053,26 @@ namespace gloox
    */
   enum LogArea
   {
-    LogAreaClassParser                = 0x000001, /**< Log messages from Parser. */
-    LogAreaClassConnectionTCPBase     = 0x000002, /**< Log messages from ConnectionTCPBase. */
-    LogAreaClassClient                = 0x000004, /**< Log messages from Client. */
-    LogAreaClassClientbase            = 0x000008, /**< Log messages from ClientBase. */
-    LogAreaClassComponent             = 0x000010, /**< Log messages from Component. */
-    LogAreaClassDns                   = 0x000020, /**< Log messages from DNS. */
-    LogAreaClassConnectionHTTPProxy   = 0x000040, /**< Log messages from ConnectionHTTPProxy */
+    LogAreaClassParser = 0x000001,                /**< Log messages from Parser. */
+    LogAreaClassConnectionTCPBase = 0x000002,     /**< Log messages from ConnectionTCPBase. */
+    LogAreaClassClient = 0x000004,                /**< Log messages from Client. */
+    LogAreaClassClientbase = 0x000008,            /**< Log messages from ClientBase. */
+    LogAreaClassComponent = 0x000010,             /**< Log messages from Component. */
+    LogAreaClassDns = 0x000020,                   /**< Log messages from DNS. */
+    LogAreaClassConnectionHTTPProxy = 0x000040,   /**< Log messages from ConnectionHTTPProxy */
     LogAreaClassConnectionSOCKS5Proxy = 0x000080, /**< Log messages from ConnectionSOCKS5Proxy */
-    LogAreaClassConnectionTCPClient   = 0x000100, /**< Log messages from ConnectionTCPClient. */
-    LogAreaClassConnectionTCPServer   = 0x000200, /**< Log messages from ConnectionTCPServer. */
-    LogAreaClassS5BManager            = 0x000400, /**< Log messages from SOCKS5BytestreamManager. */
-    LogAreaClassSOCKS5Bytestream      = 0x000800, /**< Log messages from SOCKS5Bytestream. */
-    LogAreaClassConnectionBOSH        = 0x001000, /**< Log messages from ConnectionBOSH */
-    LogAreaClassConnectionTLS         = 0x002000, /**< Log messages from ConnectionTLS */
-    LogAreaLinkLocalManager           = 0x004000, /**< Log messages from LinkLocalManager */
-    LogAreaAllClasses                 = 0x01FFFF, /**< All log messages from all the classes. */
-    LogAreaXmlIncoming                = 0x020000, /**< Incoming XML. */
-    LogAreaXmlOutgoing                = 0x040000, /**< Outgoing XML. */
-    LogAreaUser                       = 0x800000, /**< User-defined sources. */
-    LogAreaAll                        = 0xFFFFFF  /**< All log sources. */
+    LogAreaClassConnectionTCPClient = 0x000100,   /**< Log messages from ConnectionTCPClient. */
+    LogAreaClassConnectionTCPServer = 0x000200,   /**< Log messages from ConnectionTCPServer. */
+    LogAreaClassS5BManager = 0x000400,            /**< Log messages from SOCKS5BytestreamManager. */
+    LogAreaClassSOCKS5Bytestream = 0x000800,      /**< Log messages from SOCKS5Bytestream. */
+    LogAreaClassConnectionBOSH = 0x001000,        /**< Log messages from ConnectionBOSH */
+    LogAreaClassConnectionTLS = 0x002000,         /**< Log messages from ConnectionTLS */
+    LogAreaLinkLocalManager = 0x004000,           /**< Log messages from LinkLocalManager */
+    LogAreaAllClasses = 0x01FFFF,                 /**< All log messages from all the classes. */
+    LogAreaXmlIncoming = 0x020000,                /**< Incoming XML. */
+    LogAreaXmlOutgoing = 0x040000,                /**< Outgoing XML. */
+    LogAreaUser = 0x800000,                       /**< User-defined sources. */
+    LogAreaAll = 0xFFFFFF                         /**< All log sources. */
   };
 
   /**
@@ -1078,9 +1080,9 @@ namespace gloox
    */
   enum LogLevel
   {
-    LogLevelDebug,                  /**< Debug messages. */
-    LogLevelWarning,                /**< Non-crititcal warning messages. */
-    LogLevelError                   /**< Critical, unrecoverable errors. */
+    LogLevelDebug,   /**< Debug messages. */
+    LogLevelWarning, /**< Non-crititcal warning messages. */
+    LogLevelError    /**< Critical, unrecoverable errors. */
   };
 
   /**
@@ -1088,14 +1090,14 @@ namespace gloox
    */
   enum MessageEventType
   {
-    MessageEventOffline   =  1,     /**< Indicates that the message has been stored offline by the
+    MessageEventOffline = 1,   /**< Indicates that the message has been stored offline by the
                                      * intended recipient's server. */
-    MessageEventDelivered =  2,     /**< Indicates that the message has been delivered to the
+    MessageEventDelivered = 2, /**< Indicates that the message has been delivered to the
                                      * recipient. */
-    MessageEventDisplayed =  4,     /**< Indicates that the message has been displayed */
-    MessageEventComposing =  8,     /**< Indicates that a reply is being composed. */
-    MessageEventInvalid   = 16,     /**< Invalid type. */
-    MessageEventCancel    = 32      /**< Cancels the 'Composing' event. */
+    MessageEventDisplayed = 4, /**< Indicates that the message has been displayed */
+    MessageEventComposing = 8, /**< Indicates that a reply is being composed. */
+    MessageEventInvalid = 16,  /**< Invalid type. */
+    MessageEventCancel = 32    /**< Cancels the 'Composing' event. */
   };
 
   /**
@@ -1103,13 +1105,13 @@ namespace gloox
    */
   enum ChatStateType
   {
-    ChatStateActive       =  1,     /**< User is actively participating in the chat session. */
-    ChatStateComposing    =  2,     /**< User is composing a message. */
-    ChatStatePaused       =  4,     /**< User had been composing but now has stopped. */
-    ChatStateInactive     =  8,     /**< User has not been actively participating in the chat session. */
-    ChatStateGone         = 16,     /**< User has effectively ended their participation in the chat
+    ChatStateActive = 1,    /**< User is actively participating in the chat session. */
+    ChatStateComposing = 2, /**< User is composing a message. */
+    ChatStatePaused = 4,    /**< User had been composing but now has stopped. */
+    ChatStateInactive = 8,  /**< User has not been actively participating in the chat session. */
+    ChatStateGone = 16,     /**< User has effectively ended their participation in the chat
                                      * session. */
-    ChatStateInvalid      = 32      /**< Invalid type. */
+    ChatStateInvalid = 32   /**< Invalid type. */
   };
 
   /**
@@ -1117,10 +1119,10 @@ namespace gloox
    */
   enum ResourceBindError
   {
-    RbErrorUnknownError,            /**< An unknown error occured. */
-    RbErrorBadRequest,              /**< Resource identifier cannot be processed. */
-    RbErrorNotAllowed,              /**< Client is not allowed to bind a resource. */
-    RbErrorConflict                 /**< Resource identifier is in use. */
+    RbErrorUnknownError, /**< An unknown error occured. */
+    RbErrorBadRequest,   /**< Resource identifier cannot be processed. */
+    RbErrorNotAllowed,   /**< Client is not allowed to bind a resource. */
+    RbErrorConflict      /**< Resource identifier is in use. */
   };
 
   /**
@@ -1128,10 +1130,10 @@ namespace gloox
    */
   enum SessionCreateError
   {
-    ScErrorUnknownError,            /**< An unknown error occured. */
-    ScErrorInternalServerError,     /**< Internal server error. */
-    ScErrorForbidden,               /**< Username or resource not allowed to create session. */
-    ScErrorConflict                 /**< Server informs newly-requested session of resource
+    ScErrorUnknownError,        /**< An unknown error occured. */
+    ScErrorInternalServerError, /**< Internal server error. */
+    ScErrorForbidden,           /**< Username or resource not allowed to create session. */
+    ScErrorConflict             /**< Server informs newly-requested session of resource
                                      * conflict. */
   };
 
@@ -1140,8 +1142,8 @@ namespace gloox
    */
   enum MessageSessionFilter
   {
-    FilterMessageEvents    = 1,     /**< Message Events (@xep{0022}) */
-    FilterChatStates       = 2      /**< Chat State Notifications (@xep{0085}) */
+    FilterMessageEvents = 1, /**< Message Events (@xep{0022}) */
+    FilterChatStates = 2     /**< Chat State Notifications (@xep{0085}) */
   };
 
   /**
@@ -1149,12 +1151,12 @@ namespace gloox
    */
   enum MUCRoomAffiliation
   {
-    AffiliationNone,                /**< No affiliation with the room. */
-    AffiliationOutcast,             /**< The user has been banned from the room. */
-    AffiliationMember,              /**< The user is a member of the room. */
-    AffiliationOwner,               /**< The user is a room owner. */
-    AffiliationAdmin,               /**< The user is a room admin. */
-    AffiliationInvalid              /**< Invalid affiliation. */
+    AffiliationNone,    /**< No affiliation with the room. */
+    AffiliationOutcast, /**< The user has been banned from the room. */
+    AffiliationMember,  /**< The user is a member of the room. */
+    AffiliationOwner,   /**< The user is a room owner. */
+    AffiliationAdmin,   /**< The user is a room admin. */
+    AffiliationInvalid  /**< Invalid affiliation. */
   };
 
   /**
@@ -1162,11 +1164,11 @@ namespace gloox
    */
   enum MUCRoomRole
   {
-    RoleNone,                       /**< Not present in room. */
-    RoleVisitor,                    /**< The user visits a room. */
-    RoleParticipant,                /**< The user has voice in a moderatd room. */
-    RoleModerator,                  /**< The user is a room moderator. */
-    RoleInvalid                     /**< Invalid role. */
+    RoleNone,        /**< Not present in room. */
+    RoleVisitor,     /**< The user visits a room. */
+    RoleParticipant, /**< The user has voice in a moderatd room. */
+    RoleModerator,   /**< The user is a room moderator. */
+    RoleInvalid      /**< Invalid role. */
   };
 
   /**
@@ -1174,21 +1176,21 @@ namespace gloox
    */
   enum MUCRoomFlag
   {
-    FlagPasswordProtected  = 1<< 1, /**< Password-protected room. */
-    FlagPublicLogging      = 1<< 2, /**< Room conversation is logged. Code: 170 */
-    FlagPublicLoggingOff   = 1<< 3, /**< Room conversation is not logged. Code: 171 */
-    FlagHidden             = 1<< 4, /**< Hidden room. */
-    FlagMembersOnly        = 1<< 5, /**< Members-only room. */
-    FlagModerated          = 1<< 6, /**< Moderated room. */
-    FlagNonAnonymous       = 1<< 7, /**< Non-anonymous room. Code: 100, 172 */
-    FlagOpen               = 1<< 8, /**< Open room. */
-    FlagPersistent         = 1<< 9, /**< Persistent room .*/
-    FlagPublic             = 1<<10, /**< Public room. */
-    FlagSemiAnonymous      = 1<<11, /**< Semi-anonymous room. Code: 173 */
-    FlagTemporary          = 1<<12, /**< Temporary room. */
-    FlagUnmoderated        = 1<<13, /**< Unmoderated room. */
-    FlagUnsecured          = 1<<14, /**< Unsecured room. */
-    FlagFullyAnonymous     = 1<<15  /**< Fully anonymous room. Code: 174 */
+    FlagPasswordProtected = 1 << 1, /**< Password-protected room. */
+    FlagPublicLogging = 1 << 2,     /**< Room conversation is logged. Code: 170 */
+    FlagPublicLoggingOff = 1 << 3,  /**< Room conversation is not logged. Code: 171 */
+    FlagHidden = 1 << 4,            /**< Hidden room. */
+    FlagMembersOnly = 1 << 5,       /**< Members-only room. */
+    FlagModerated = 1 << 6,         /**< Moderated room. */
+    FlagNonAnonymous = 1 << 7,      /**< Non-anonymous room. Code: 100, 172 */
+    FlagOpen = 1 << 8,              /**< Open room. */
+    FlagPersistent = 1 << 9,        /**< Persistent room .*/
+    FlagPublic = 1 << 10,           /**< Public room. */
+    FlagSemiAnonymous = 1 << 11,    /**< Semi-anonymous room. Code: 173 */
+    FlagTemporary = 1 << 12,        /**< Temporary room. */
+    FlagUnmoderated = 1 << 13,      /**< Unmoderated room. */
+    FlagUnsecured = 1 << 14,        /**< Unsecured room. */
+    FlagFullyAnonymous = 1 << 15    /**< Fully anonymous room. Code: 174 */
     // keep in sync with MUCUserFlag below
   };
 
@@ -1198,22 +1200,23 @@ namespace gloox
   // keep in sync with MUCRoomFlag above
   enum MUCUserFlag
   {
-    UserSelf               = 1<<16, /**< Other flags relate to the current user him/herself. Code: 110 */
-    UserNickChanged        = 1<<17, /**< The user changed his/her nickname. Code: 303 */
-    UserKicked             = 1<<18, /**< The user has been kicked. Code: 307 */
-    UserBanned             = 1<<19, /**< The user has been banned. Code: 301 */
-    UserAffiliationChanged = 1<<20, /**< The user's affiliation with the room changed and as a result
+    UserSelf = 1 << 16,        /**< Other flags relate to the current user him/herself. Code: 110 */
+    UserNickChanged = 1 << 17, /**< The user changed his/her nickname. Code: 303 */
+    UserKicked = 1 << 18,      /**< The user has been kicked. Code: 307 */
+    UserBanned = 1 << 19,      /**< The user has been banned. Code: 301 */
+    UserAffiliationChanged =
+        1 << 20,                 /**< The user's affiliation with the room changed and as a result
                                      * he/she has been removed from the room. Code: 321 */
-    UserRoomDestroyed      = 1<<21, /**< The room has been destroyed. */
-    UserNickAssigned       = 1<<22, /**< Service has assigned or modified occupant's roomnick.
+    UserRoomDestroyed = 1 << 21, /**< The room has been destroyed. */
+    UserNickAssigned = 1 << 22,  /**< Service has assigned or modified occupant's roomnick.
                                      * Code: 210*/
-    UserNewRoom            = 1<<23, /**< The room has been newly created. Code: 201*/
-    UserMembershipRequired = 1<<24, /**< User is being removed from the room because the room has
+    UserNewRoom = 1 << 23,       /**< The room has been newly created. Code: 201*/
+    UserMembershipRequired = 1 << 24, /**< User is being removed from the room because the room has
                                      * been changed to members-only and the user is not a member.
                                      * Code: 322 */
-    UserRoomShutdown       = 1<<25, /**< User is being removed from the room because of a system
+    UserRoomShutdown = 1 << 25,       /**< User is being removed from the room because of a system
                                      * shutdown. Code: 332 */
-    UserAffiliationChangedWNR = 1<<26 /**< The user's affiliation changed While Not in the Room.
+    UserAffiliationChangedWNR = 1 << 26 /**< The user's affiliation changed While Not in the Room.
                                        * Code: 101 */
   };
 
@@ -1222,27 +1225,27 @@ namespace gloox
    */
   enum SubscriptionType
   {
-    S10nNone,                       /**< Contact and user are not subscribed to each other, and
+    S10nNone,      /**< Contact and user are not subscribed to each other, and
                                      * neither has requested a subscription from the other. */
-    S10nNoneOut,                    /**< Contact and user are not subscribed to each other, and
+    S10nNoneOut,   /**< Contact and user are not subscribed to each other, and
                                      * user has sent contact a subscription request but contact
                                      * has not replied yet. */
-    S10nNoneIn,                     /**< Contact and user are not subscribed to each other, and
+    S10nNoneIn,    /**< Contact and user are not subscribed to each other, and
                                      * contact has sent user a subscription request but user has
                                      * not replied yet (note: contact's server SHOULD NOT push or
                                      * deliver roster items in this state, but instead SHOULD wait
                                      * until contact has approved subscription request from user). */
-    S10nNoneOutIn,                  /**< Contact and user are not subscribed to each other, contact
+    S10nNoneOutIn, /**< Contact and user are not subscribed to each other, contact
                                      * has sent user a subscription request but user has not replied
                                      * yet, and user has sent contact a subscription request but
                                      * contact has not replied yet. */
-    S10nTo,                         /**< User is subscribed to contact (one-way). */
-    S10nToIn,                       /**< User is subscribed to contact, and contact has sent user a
+    S10nTo,        /**< User is subscribed to contact (one-way). */
+    S10nToIn,      /**< User is subscribed to contact, and contact has sent user a
                                      * subscription request but user has not replied yet. */
-    S10nFrom,                       /**< Contact is subscribed to user (one-way). */
-    S10nFromOut,                    /**< Contact is subscribed to user, and user has sent contact a
+    S10nFrom,      /**< Contact is subscribed to user (one-way). */
+    S10nFromOut,   /**< Contact is subscribed to user, and user has sent contact a
                                      * subscription request but contact has not replied yet. */
-    S10nBoth                        /**< User and contact are subscribed to each other (two-way). */
+    S10nBoth       /**< User and contact are subscribed to each other (two-way). */
   };
 
   /**
@@ -1270,7 +1273,7 @@ namespace gloox
    * A list of StanzaExtensions.
    */
   typedef std::list<const StanzaExtension*> StanzaExtensionList;
-}
+} // namespace gloox
 
 extern "C"
 {

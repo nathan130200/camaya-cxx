@@ -1,0 +1,7 @@
+foreach(suite IN ITEMS ownership stream compression)
+  add_executable(camaya-${suite}-tests ${suite}_tests.cpp)
+  target_link_libraries(camaya-${suite}-tests PRIVATE camaya_options camaya::glooxd)
+  add_test(NAME camaya-${suite} COMMAND camaya-${suite}-tests)
+  set_tests_properties(camaya-${suite} PROPERTIES TIMEOUT 30)
+  camaya_copy_runtime_dependencies(camaya-${suite}-tests)
+endforeach()

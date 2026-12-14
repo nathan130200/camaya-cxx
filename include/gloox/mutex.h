@@ -10,7 +10,6 @@
   This software is distributed without any warranty.
 */
 
-
 #ifndef MUTEX_H__
 #define MUTEX_H__
 
@@ -32,46 +31,46 @@ namespace gloox
      */
     class GLOOX_API Mutex
     {
-      public:
-        /**
+    public:
+      /**
          * Contructs a new simple mutex.
          */
-        Mutex();
+      Mutex();
 
-        /**
+      /**
          * Destructor
          */
-        ~Mutex();
+      ~Mutex();
 
-        /**
+      /**
          * Locks the mutex.
          */
-        void lock();
+      void lock();
 
-        /**
+      /**
          * Tries to lock the mutex.
          * @return @b True if the attempt was successful, @b false otherwise.
          * @note This function also returns @b true if mutex support is not available, ie. if gloox
          * is compiled without pthreads on non-Windows platforms. Make sure threads/mutexes are available
          * if your code relies on trylock().
          */
-        bool trylock();
+      bool trylock();
 
-        /**
+      /**
          * Releases the mutex.
          */
-        void unlock();
+      void unlock();
 
-      private:
-        class MutexImpl;
+    private:
+      Mutex(const Mutex&) = delete;
+      class MutexImpl;
 
-        Mutex& operator=( const Mutex& );
-        MutexImpl* m_mutex;
-
+      Mutex& operator=(const Mutex&);
+      MutexImpl* m_mutex;
     };
 
-  }
+  } // namespace util
 
-}
+} // namespace gloox
 
 #endif // MUTEX_H__

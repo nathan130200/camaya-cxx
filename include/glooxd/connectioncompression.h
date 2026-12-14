@@ -17,15 +17,17 @@
 
 #include <gloox/gloox.h>
 #include <gloox/compressiondatahandler.h>
+#include "macros.h"
 #include <gloox/connectionbase.h>
 #include <gloox/connectiondatahandler.h>
 
 #include <string>
 
-namespace gloox {
+namespace gloox
+{
   class CompressionDefault;
   class LogSink;
-}
+} // namespace gloox
 
 namespace glooxd
 {
@@ -44,8 +46,8 @@ namespace glooxd
                                            public gloox::ConnectionBase,
                                            gloox::ConnectionDataHandler
   {
-    public:
-      /**
+  public:
+    /**
        * Constructs a new ConnectionCompression object.
        * @param cdh The ConnectionDataHandler that will be notified of events from this connection
        * @param conn A transport connection. It should be configured to connect to
@@ -53,76 +55,78 @@ namespace glooxd
        * ConnectionCompression will own the transport connection and delete it in its destructor.
        * @param logInstance The log target. Obtain it from ClientBase::logInstance().
        */
-      ConnectionCompression( gloox::ConnectionDataHandler* cdh, gloox::ConnectionBase* conn,
-                             const gloox::LogSink& log );
+    ConnectionCompression(gloox::ConnectionDataHandler* cdh, gloox::ConnectionBase* conn,
+                          const gloox::LogSink& log);
 
-      /**
+    /**
        * Constructs a new ConnectionCompression object.
        * @param conn A transport connection. It should be configured to connect to
        * the server and port you wish to make the encrypted connection to.
        * ConnectionCompression will own the transport connection and delete it in its destructor.
        * @param logInstance The log target. Obtain it from ClientBase::logInstance().
        */
-      ConnectionCompression( gloox::ConnectionBase* conn, const gloox::LogSink& log );
+    ConnectionCompression(gloox::ConnectionBase* conn, const gloox::LogSink& log);
 
-      /**
+    /**
        * Virtual Destructor.
        */
-      virtual ~ConnectionCompression();
+    virtual ~ConnectionCompression();
 
-      /**
+    /**
        * Sets the transport connection.
        * @param connection The transport connection to use.
        */
-      void setConnectionImpl( gloox::ConnectionBase* connection );
+    void setConnectionImpl(gloox::ConnectionBase* connection);
 
-      // reimplemented from ConnectionBase
-      virtual gloox::ConnectionError connect();
+    // reimplemented from ConnectionBase
+    virtual gloox::ConnectionError connect();
 
-      // reimplemented from ConnectionBase
-      virtual gloox::ConnectionError recv( int timeout = -1 );
+    // reimplemented from ConnectionBase
+    virtual gloox::ConnectionError recv(int timeout = -1);
 
-      // reimplemented from ConnectionBase
-      virtual bool send( const std::string& data );
+    // reimplemented from ConnectionBase
+    virtual bool send(const std::string& data);
 
-      // reimplemented from ConnectionBase
-      virtual gloox::ConnectionError receive();
+    // reimplemented from ConnectionBase
+    virtual gloox::ConnectionError receive();
 
-      // reimplemented from ConnectionBase
-      virtual void disconnect();
+    // reimplemented from ConnectionBase
+    virtual void disconnect();
 
-      // reimplemented from ConnectionBase
-      virtual void cleanup();
+    // reimplemented from ConnectionBase
+    virtual void cleanup();
 
-      // reimplemented from ConnectionBase
-      virtual void getStatistics( long int& totalIn, long int& totalOut );
+    // reimplemented from ConnectionBase
+    virtual void getStatistics(long int& totalIn, long int& totalOut);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleReceivedData( const gloox::ConnectionBase* connection, const std::string& data );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleReceivedData(const gloox::ConnectionBase* connection,
+                                    const std::string& data);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleConnect( const gloox::ConnectionBase* connection );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleConnect(const gloox::ConnectionBase* connection);
 
-      // reimplemented from ConnectionDataHandler
-      virtual void handleDisconnect( const gloox::ConnectionBase* connection, gloox::ConnectionError reason );
+    // reimplemented from ConnectionDataHandler
+    virtual void handleDisconnect(const gloox::ConnectionBase* connection,
+                                  gloox::ConnectionError reason);
 
-      // reimplemented from ConnectionDataHandler
-      virtual gloox::ConnectionBase* newInstance() const;
+    // reimplemented from ConnectionDataHandler
+    virtual gloox::ConnectionBase* newInstance() const;
 
-      // reimplemented from CompressionDataHandler
-      virtual void handleCompressedData( const std::string& data );
+    // reimplemented from CompressionDataHandler
+    virtual void handleCompressedData(const std::string& data);
 
-      // reimplemented from CompressionDataHandler
-      virtual void handleDecompressedData( const std::string& data );
+    // reimplemented from CompressionDataHandler
+    virtual void handleDecompressedData(const std::string& data);
 
-
-    private:
-      gloox::ConnectionBase* m_connection;
-      gloox::CompressionDefault* m_compression;
-      const gloox::LogSink& m_log;
-
+  private:
+    ConnectionCompression& operator=(const ConnectionCompression&) = delete;
+    ConnectionCompression(const ConnectionCompression&) = delete;
+    gloox::ConnectionBase* m_connection;
+    gloox::CompressionDefault* m_compression;
+    const gloox::LogSink& m_log;
   };
 
-}
+} // namespace glooxd
 
 #endif // CONNECTIONCOMPRESSION_H__

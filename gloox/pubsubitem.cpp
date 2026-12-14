@@ -10,9 +10,9 @@
   This software is distributed without any warranty.
 */
 
-
 #include "pubsubitem.h"
 #include "tag.h"
+#include <utility>
 
 namespace gloox
 {
@@ -20,27 +20,33 @@ namespace gloox
   namespace PubSub
   {
 
-    Item::Item()
-      : m_payload( 0 )
-    {
-    }
+    Item::Item() : m_payload(0) {}
 
-    Item::Item( const Tag* tag )
-      : m_payload( 0 )
+    Item::Item(const Tag* tag) : m_payload(0)
     {
-      if( !tag || tag->name() != "item" )
+      if (!tag || tag->name() != "item")
         return;
 
-      m_id = tag->findAttribute( "id" );
+      m_id = tag->findAttribute("id");
 
-      if( tag->children().size() )
+      if (tag->children().size())
         m_payload = tag->children().front()->clone();
     }
 
-    Item::Item( const Item& item )
-      : m_payload( item.m_payload ? item.m_payload->clone() : 0 )
+    Item::Item(const Item& item) : m_payload(item.m_payload ? item.m_payload->clone() : 0)
     {
       m_id = item.m_id;
+    }
+
+    Item& Item::operator=(const Item& item)
+    {
+      if (this != &item)
+      {
+        Item copy(item);
+        std::swap(m_payload, copy.m_payload);
+        m_id.swap(copy.m_id);
+      }
+      return *this;
     }
 
     Item::~Item()
@@ -48,22 +54,24 @@ namespace gloox
       delete m_payload;
     }
 
-    void Item::setPayload( Tag* tag )
+    void Item::setPayload(Tag* tag)
     {
+      if (m_payload == tag)
+        return;
       delete m_payload;
       m_payload = tag;
     }
 
     Tag* Item::tag() const
     {
-      Tag* t = new Tag( "item" );
-      t->addAttribute( "id", m_id );
-      if( m_payload )
-        t->addChild( m_payload->clone() );
+      Tag* t = new Tag("item");
+      t->addAttribute("id", m_id);
+      if (m_payload)
+        t->addChild(m_payload->clone());
 
       return t;
     }
 
-  }
+  } // namespace PubSub
 
-}
+} // namespace gloox
